@@ -1,16 +1,17 @@
 # Local demo: a throwaway Immich 3.4 behind the loader (built from this checkout) with both
 # plugins built from their checkouts next to this one: immich-raw (with its culler) and
-# immich-video, seeded with each repository's example media. Not for your photos: the login
-# below is public.
+# immich-video, seeded with each repository's example media and four 4K Big Buck Bunny clips
+# (CC BY 3.0, Blender Foundation). Not for your photos: the login below is public.
 #
 #   docker compose -f demo/compose.yml up -d --build      # start (or rebuild after changes)
-#   docker compose -f demo/compose.yml logs seed-raw seed-video
+#   docker compose -f demo/compose.yml logs seed-raw seed-video seed-bbb
 #   docker compose -f demo/compose.yml down -v            # remove it all
 #
-# Open http://localhost:8091 and log in as admin@example.com / video-editor-local (immich-video's
-# seed has that password built in; immich-raw's seed is told to use it too).
-# Settings: DEMO_PORT (8091), DEMO_BIND (127.0.0.1; 0.0.0.0 for other devices), IMMICH_RAW_DIR
-# (../../immich-raw), IMMICH_VIDEO_DIR (../../immich-video), both relative to this file.
+# Open http://localhost:8091 (on a phone: http://<this computer's address>:8091) and log in as
+# admin@example.com / admin@example.com.
+# Settings: DEMO_PORT (8091), DEMO_BIND (0.0.0.0: phones on the network too; 127.0.0.1: only
+# here), IMMICH_RAW_DIR (../../immich-raw), IMMICH_VIDEO_DIR (../../immich-video), DEMO_VIDEOS_DIR
+# (../../demo-videos: the bbb-*.mp4 clips), all relative to this file.
 name: immich-plugins-demo
 
 services:
@@ -58,7 +59,7 @@ services:
     ports:
       - target: 80
         published: '${DEMO_PORT:-8091}'
-        host_ip: '${DEMO_BIND:-127.0.0.1}'
+        host_ip: '${DEMO_BIND:-0.0.0.0}'
     environment:
       IMMICH_URL: http://immich-server:2283
       PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
@@ -107,7 +108,8 @@ services:
     image: immich-raw-demo-seed:demo
     command: ['samples']
     environment:
-      DEMO_PASSWORD: video-editor-local
+      DEMO_EMAIL: admin@example.com
+      DEMO_PASSWORD: admin@example.com
       DEMO_PORT: ${DEMO_PORT:-8091}
     volumes:
       - secrets:/secrets
@@ -120,13 +122,15 @@ services:
     image: immich-raw-demo-seed:demo
     command: ['bursts']
     environment:
-      DEMO_PASSWORD: video-editor-local
+      DEMO_EMAIL: admin@example.com
+      DEMO_PASSWORD: admin@example.com
     depends_on:
       seed-raw:
         condition: service_completed_successfully
     restart: 'no'
 
-  # immich-video's local seed: three generated clips (album "immich-video samples").
+  # immich-video's local seed: three generated clips (album "immich-video samples"). Its password
+  # is fixed in the script; the sed makes it the demo's.
   seed-video:
     build:
       context: ${IMMICH_VIDEO_DIR:-../../immich-video}/deploy/local
@@ -134,6 +138,7 @@ services:
         FROM alpine:3.22
         RUN apk add --no-cache ffmpeg font-dejavu curl jq
         COPY seed.sh /seed.sh
+        RUN sed -i 's/^PASSWORD=.*/PASSWORD=admin@example.com/' /seed.sh && grep -q '^PASSWORD=admin@example.com$' /seed.sh
         ENTRYPOINT ["sh", "/seed.sh"]
     image: immich-video-seed:demo
     environment:
@@ -141,6 +146,28 @@ services:
       LOCAL_PORT: ${DEMO_PORT:-8091}
     depends_on:
       seed-raw:
+        condition: service_completed_successfully
+    restart: 'no'
+
+  # The Big Buck Bunny 4K clips (bbb-*.mp4 from DEMO_VIDEOS_DIR), into "immich-video samples".
+  seed-bbb:
+    build:
+      context: ${DEMO_VIDEOS_DIR:-../../demo-videos}
+      additional_contexts:
+        demo: .
+      dockerfile_inline: |
+        FROM alpine:3.22
+        RUN apk add --no-cache curl jq
+        COPY --from=demo seed-videos.sh /seed-videos.sh
+        COPY bbb-*.mp4 /videos/
+        ENTRYPOINT ["sh", "/seed-videos.sh"]
+    image: immich-plugins-demo-bbb:demo
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      EMAIL: admin@example.com
+      PASSWORD: admin@example.com
+    depends_on:
+      seed-video:
         condition: service_completed_successfully
     restart: 'no'
 

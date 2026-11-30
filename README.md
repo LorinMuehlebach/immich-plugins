@@ -82,7 +82,8 @@ npm run e2e         # Immich 3.4 + the loader + stub plugins in Docker (e2e/READ
 
 To try both plugins together, [demo/compose.yml](demo/compose.yml) starts a throwaway Immich with
 the loader, immich-raw (with its culler) and immich-video built from checkouts next to this one,
-and each plugin's example photos and videos (http://localhost:8091).
+each plugin's example photos and videos, and four 4K Big Buck Bunny clips from
+`../demo-videos` (http://localhost:8091, also from other devices on the network).
 
 | Path | What |
 |---|---|
