@@ -26,20 +26,45 @@ Handoff notes for the next session. Trim this file as the open points get done.
 - The kit package is `private: true` with `.ts` exports: publishing (decision 2) needs a build
   to JS + `.d.ts` first; do that at "Publish kit 0.1" in phase 3 (ask first).
 
+- **Phase 3 (moving the plugins)** mostly done, on local branches (not pushed):
+  - immich-video `feature/plugin-loader` (worktree `/projects/immich-video-loader`, from
+    `main`): kit copy deleted, `main.ts` one `registerPlugin` call, `plugin.json` with
+    `apiVersion` and a shortcut, docs/compose point to the loader.
+  - immich-raw `feature/plugin-loader` (worktree `/projects/immich-raw-loader`, from
+    `feature/cull-review`, so it merges after that branch): `main.ts` one `registerPlugin`
+    call, `selection.ts`/`selectors.ts` gone, `plugin.json` (culler optional, version from
+    the release tag via `IMMICH_RAW_VERSION`), no own userscript, e2e selectors updated,
+    kit listed in THIRD-PARTY-NOTICES. probe-versions: all fixtures max diff 0.
+  - Both link the kit with `file:../../../immich-plugins/packages/kit` (decided: local link
+    until kit 0.1 is published). Their own Docker images can't build until then;
+    `npm run e2e -- --real` builds them from `git archive` snapshots with this kit
+    (`e2e/plugins/Dockerfile`): 37/37 pass.
+  - Selection buttons now open in the same tab (Shift/Ctrl/Cmd: new tab); decided with the user.
+  - The users' own working trees (`/projects/immich-raw` on `feature/cull-review`,
+    `/projects/immich-video` on `main`) had uncommitted work and were not touched.
+
 ## Next
 
-Phase 3 in `docs/plan.md`: move immich-video and immich-raw onto the loader (branches in each
-repo; follow their `CLAUDE.md`). The step-by-step is `docs/migration.md`. Ask before publishing kit 0.1. immich-video isn't on GitHub yet
-(`gh` can't find `LorinMuehlebach/immich-video`).
+1. Publish kit 0.1 (ask first): build to JS + `.d.ts`, drop `private`, choose the npm name
+   (`@immich-plugins` org or `@lorinmuehlebach/immich-plugins-kit` with an alias); then swap
+   the plugins' `file:` links for `^0.1.0` and check their own Dockerfiles build.
+2. Standalone mode with the real images (each container alone on `2283:80`): check the
+   bundled runtime shows their buttons; add it to `--real`.
+3. immich-raw: `viewport-fit=cover` + safe-area insets on its pages (with phase 4).
+4. Push the plugin branches / open PRs when the user asks (immich-video isn't on GitHub yet).
+5. Phase 4 (PWA) in `docs/plan.md`.
 
 ## Things to know
 
-- Sibling repos: `/projects/immich-raw` (currently on `feature/cull-review`; read its
-  `CLAUDE.md` before touching it) and `/projects/immich-video` (its `CONTINUE.md` has its state).
+- Sibling repos: `/projects/immich-raw` (on `feature/cull-review`; read its `CLAUDE.md` before
+  touching it) and `/projects/immich-video` (its `CONTINUE.md` has its state). Work on the
+  migration in the `-loader` worktrees, not in those working trees.
+- immich-raw has a flaky test: `packages/decoder/src/libraw.test.ts` "stops a running
+  full-resolution decode" fails now and then on its own branch too.
 - Immich versions the selectors were checked against: 3.3.6 and 3.4.0 (the e2e confirms 3.4.0
   in a real Immich).
 - Docker from the devcontainer talks to the host's daemon; every `docker` call asks for approval.
   Ports in use on the host: 8089 (immich-video local), 8090 (an immich-raw demo); the e2e uses
-  8095.
+  8095 and 8096 (`--real`).
 - No image is published yet (`ghcr.io/lorinmuehlebach/immich-plugin-loader`); that is phase 6's
   CI. Ask before pushing images.

@@ -73,6 +73,45 @@ services:
     <<: *stub
     profiles: [late]
 
+  # Profile "real": the immich-raw and immich-video branches (git archive snapshots made by
+  # run.mjs --real in e2e/out/ctx/) behind their own loader on E2E_REAL_PORT (8096).
+  immich-raw:
+    profiles: [real]
+    build:
+      context: plugins
+      additional_contexts:
+        plugin: ./out/ctx/immich-raw
+        kit: ../packages/kit
+      args:
+        NAME: immich-raw
+    image: immich-raw:e2e
+    restart: unless-stopped
+  immich-video:
+    profiles: [real]
+    build:
+      context: plugins
+      additional_contexts:
+        plugin: ./out/ctx/immich-video
+        kit: ../packages/kit
+      args:
+        NAME: immich-video
+    image: immich-video:e2e
+    restart: unless-stopped
+  loader-real:
+    profiles: [real]
+    image: immich-plugin-loader:e2e
+    ports:
+      - '${E2E_BIND:-127.0.0.1}:${E2E_REAL_PORT:-8096}:80'
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
+    depends_on:
+      immich-server:
+        condition: service_healthy
+      loader:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   library:
   postgres:

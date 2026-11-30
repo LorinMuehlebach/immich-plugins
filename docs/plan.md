@@ -146,18 +146,24 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
 Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by step:
 [migration.md](migration.md).
 
-- [ ] Publish kit 0.1 (ask first, decision 2).
-- [ ] immich-video: depend on the kit, delete `packages/kit`, rewrite `packages/inject/src/main.ts`
+- [ ] Publish kit 0.1 (ask first, decision 2). Until then (decided 2026-11-30) both plugins link
+      the kit with `file:../../../immich-plugins/packages/kit`; their own Docker images can't
+      build until it is published.
+- [x] immich-video (branch `feature/plugin-loader`, worktree `/projects/immich-video-loader`): depend on the kit, delete `packages/kit`, rewrite `packages/inject/src/main.ts`
       as a `registerPlugin` call, `plugin.json` with `apiVersion`, replace its
       `docs/plugin-contract.md` with a link here.
-- [ ] immich-raw: add `plugin.json` (with the culler as an optional service and a shortcut),
+- [x] immich-raw (branch `feature/plugin-loader` from `feature/cull-review`, worktree
+      `/projects/immich-raw-loader`): add `plugin.json` (with the culler as an optional service and a shortcut),
       rewrite `packages/inject/src/main.ts` as a `registerPlugin` call (RAW detection, stack and
       culler lookups become `visible` callbacks), use the kit's handoff/selection/routes, drop
       its userscript build. No rendering change: no `RECIPE_VERSION` bump.
-- [ ] Both keep their standalone pass-through (`IMMICH_URL`, `2283:80`) for one or two releases;
-      their `inject.js` starts the bundled runtime when no loader is there.
-- [ ] Both: plugin pages set `theme-color`, `viewport-fit=cover`, safe-area insets.
-- [ ] e2e here gets a profile with the real immich-raw and immich-video images: both sets of
+- [x] Both keep their standalone pass-through (`IMMICH_URL`, `2283:80`) for one or two releases;
+      their `inject.js` starts the bundled runtime when no loader is there. (Covered by the kit's
+      unit tests; not yet checked end to end with the real images in standalone mode.)
+- [ ] Both: plugin pages set `theme-color`, `viewport-fit=cover`, safe-area insets. immich-video
+      already does; immich-raw has `theme-color` but not `viewport-fit=cover` (needs its layout
+      checked on a phone, so left for phase 4).
+- [x] e2e here gets a profile with the real immich-raw and immich-video images (`npm run e2e -- --real`): both sets of
       buttons, editors open, Back to Immich works.
 
 ## Phase 4: installing as an app (PWA)
@@ -202,3 +208,78 @@ Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by s
 - [ ] Docs: install, add/update/remove a plugin, HTTPS, install as an app, writing a plugin.
 - [ ] immich-raw and immich-video docs point here for installation.
 - [ ] Later: remove the standalone pass-through from both plugins.
+
+## Proposed, not decided: knowing what a plugin runs
+
+Written 2026-11-30 after the security discussion. Nothing here is built or agreed yet; decide
+before starting, and keep decision 4 (no installing from a web page).
+
+**What it can and can't do.** Plugin code runs inside Immich's pages with the user's session, so
+installing a plugin means trusting its author with the library. A scan can't prove code is
+harmless: whether uploading photos to a host is a backup or a theft depends on who owns the
+host, and code can build URLs or fetch code at runtime. A CSP can block requests to undeclared
+hosts, but not a top-level navigation (`location.href = …`): `navigate-to` was dropped from the
+spec, and code in the same page can undo any JavaScript guard. Making that watertight needs
+plugins in sandboxed iframes (see "Later" below). What this proposal gives is: **you know what
+you are running, it can't change unnoticed, and suspicious code is pointed out.**
+
+### 1. Pinning: the code that runs is the code that was checked
+
+- [ ] Docs and `deploy/compose.example.yml`: pin plugin images by digest (`image: …@sha256:…`),
+      not `:latest`; say how to update (pull, read the changelog, change the digest).
+- [ ] The loader records a sha384 of each plugin's `plugin.json` and `inject.js` the first time
+      it sees them (trust on first use), in a state file on a volume (`/data/trusted.json`; the
+      loader has no state today).
+- [ ] A changed hash marks the plugin `changed` in `plugins.json`: its `inject.js` is not loaded
+      until the change is approved. The status page shows old and new version and the hashes.
+- [ ] `loader.js` adds `integrity="sha384-…"` (Subresource Integrity) to each plugin's
+      `<script>`, from the recorded hash, so the browser refuses a file that differs from what
+      the loader checked. The `sub_filter` tag for `loader.js` gets its own `integrity` too.
+- [ ] No contract change: hashes come from the loader, not from `plugin.json` (a hash the plugin
+      serves itself proves nothing).
+- Open: **where an update is approved.** Options: an env var (`TRUST=raw@sha384-…`), a command
+  (`docker exec immich-plugin-loader approve raw`), or a button on the status page for Immich
+  admins. A button only accepts what an installed container already serves, so it is not
+  "installing from a web page", but it does give an admin session a say over every user's pages.
+  Recommendation: command first, button later if wanted.
+- Covers only `inject.js`, which runs in Immich's pages. Plugin pages under `/<name>/` (the
+  editors) aren't hashed: too many files, and they change with every build. Image digests cover
+  them.
+
+### 2. Declared hosts and a report-only CSP
+
+- [ ] Contract: optional `permissions.connect` (list of origins) in `plugin.json`, with a
+      `manifestVersion` bump; older manifests keep working and count as "declares nothing".
+- [ ] The loader sends `Content-Security-Policy-Report-Only` on Immich's HTML, built from Immich's
+      own needs plus all plugins' `connect` lists, with a report endpoint under
+      `/immich-plugins/`. Reports show on the status page. One policy per page, so it can't tell
+      which plugin made a request; the report's `source-file` usually can.
+- [ ] Navigation tripwire in the runtime: a Navigation API `navigate` listener that reports
+      cross-origin navigations (report, don't block; a plugin can get around it).
+- [ ] e2e: Immich 3.4 under the policy has no reports; a stub that calls an undeclared host does.
+- Enforcing (not report-only) only after it has run quietly against real Immich versions.
+
+### 3. A check that points out suspicious code
+
+- [ ] `immich-plugins check <url>` (a CLI in `packages/loader`, also run by the loader on first
+      sight and on a changed hash), result on the status page as warnings, never pass/fail:
+  - hosts mentioned in `inject.js` and the plugin's page bundles vs. `permissions.connect`;
+  - `eval`, `new Function`, `import()` of non-relative URLs, injected `<script>` tags;
+  - signs of obfuscation (long base64/hex strings, packed code);
+  - `document.cookie`, key listeners on `document`;
+  - Immich API calls that delete or change accounts (`DELETE /api/assets`, `/api/api-keys`,
+    `/api/users`, `/api/admin`).
+- [ ] "Writing a plugin" docs: run OSV-Scanner / `npm audit` and Trivy in CI, sign images with
+      cosign and publish GitHub build attestations, so users can `cosign verify` an image and see
+      which commit it was built from.
+
+### Later: real isolation (contract v2)
+
+Plugin pages and code in sandboxed iframes (`CSP: sandbox allow-scripts`, no same-origin, no top
+navigation, no popups), Immich's page with `frame-src 'self'`, a `connect-src` per plugin, and
+Immich data only through a `postMessage` API in the kit that checks declared permissions
+(`assets:read`, `assets:write`, …). Buttons become data, `inject.js` goes away. Costs: every
+Immich call in immich-raw and immich-video moves to that API, opaque origins have no
+`localStorage`/IndexedDB, and in-page UI gets awkward. Same-origin plugins would stay as a legacy
+mode the user enables per plugin. This reverses decision 3's "plugins run in Immich's pages" and
+the contract's "same address, same session": decide separately.

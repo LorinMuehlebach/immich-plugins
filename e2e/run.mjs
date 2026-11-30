@@ -2,12 +2,15 @@
 //   npm run e2e                 start the stack, seed, check, remove it
 //   npm run e2e -- --keep       leave it running afterwards (http://127.0.0.1:8095)
 //   npm run e2e -- --no-up      use a stack that is already running
+//   npm run e2e -- --real       also the real immich-raw and immich-video, built from their
+//                               branches (IMMICH_RAW_DIR, IMMICH_VIDEO_DIR; default: the
+//                               ../immich-raw-loader and ../immich-video-loader worktrees)
 // Needs Docker and Playwright's Chromium (npx playwright-core install chromium-headless-shell).
 // Results: e2e/out/results.json, screenshots in e2e/out/.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
@@ -17,7 +20,25 @@ const OUT = join(HERE, 'out');
 const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 8095}`;
 const LOGIN = { email: 'admin@example.com', password: 'immich-plugins-e2e' };
 const args = new Set(process.argv.slice(2));
-const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), '--profile', 'late'];
+const REAL = args.has('--real');
+const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), '--profile', 'late', '--profile', 'real'];
+const PLUGIN_DIRS = {
+  'immich-raw': resolve(process.env.IMMICH_RAW_DIR ?? join(HERE, '../../immich-raw-loader')),
+  'immich-video': resolve(process.env.IMMICH_VIDEO_DIR ?? join(HERE, '../../immich-video-loader')),
+};
+
+/** The committed state of each plugin branch, as a clean build context (no node_modules). */
+function snapshotPlugins() {
+  for (const [name, dir] of Object.entries(PLUGIN_DIRS)) {
+    const dest = join(OUT, 'ctx', name);
+    rmSync(dest, { recursive: true, force: true });
+    mkdirSync(dest, { recursive: true });
+    const r = spawnSync('sh', ['-c', 'git -C "$1" archive HEAD | tar -x -C "$2"', 'sh', dir, dest], { stdio: 'inherit' });
+    if (r.status !== 0) throw new Error(`git archive of ${dir} failed`);
+    const head = spawnSync('git', ['-C', dir, 'log', '--oneline', '-1'], { encoding: 'utf8' }).stdout.trim();
+    console.log(`${name}: ${dir} at ${head}`);
+  }
+}
 
 mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -139,7 +160,9 @@ const ourButtons = (page, root) =>
 async function main() {
   if (!args.has('--no-up')) {
     docker('down', '-v', '--remove-orphans');
-    docker('up', '-d', '--build', '--wait', 'immich-server', 'loader', 'stub-good', 'stub-throws', 'stub-service');
+    if (REAL) snapshotPlugins();
+    const real = REAL ? ['immich-raw', 'immich-video', 'loader-real'] : [];
+    docker('up', '-d', '--build', '--wait', 'immich-server', 'loader', 'stub-good', 'stub-throws', 'stub-service', ...real);
   }
   const loaderStarted = Date.now();
   const [a, b] = await seed();
@@ -261,11 +284,110 @@ async function main() {
   const up = await upload('big.mp4', big, 'video/mp4');
   check('a 100 MB upload goes through', up.status === 201 && !!up.json?.id, { status: up.status, seconds: (Date.now() - started) / 1000, body: up.json ?? up.text.slice(0, 200) });
   if (up.json?.id) await api('DELETE', '/assets', { ids: [up.json.id], force: true });
+  return [a, b];
+}
+
+// --- the real plugins (--real) -------------------------------------------------------------------
+async function realPlugins([photo]) {
+  const RBASE = `http://127.0.0.1:${process.env.E2E_REAL_PORT ?? 8096}`;
+  // A short real video, for immich-video's button and editor.
+  const mp4 = join(OUT, 'clip.mp4');
+  const ff = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25:duration=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4], { stdio: 'inherit' });
+  if (ff.status !== 0) throw new Error('ffmpeg failed');
+  const up = await upload('clip.mp4', readFileSync(mp4), 'video/mp4');
+  const video = up.json?.id;
+  if (!video) throw new Error(`video upload failed: ${up.status} ${up.text}`);
+  await until('video thumbnail', async () => (await fetch(`${BASE}/api/assets/${video}/thumbnail`, { headers: { Authorization: `Bearer ${token}` } })).ok, 120_000);
+
+  const file = await until('both real plugins checked', async () => {
+    const f = await (await fetch(`${RBASE}/immich-plugins/plugins.json`, { cache: 'no-store' })).json();
+    return f.plugins.length === 2 && f.plugins.every((p) => p.status === 'ok') ? f : null;
+  }, 90_000).catch(async () => (await fetch(`${RBASE}/immich-plugins/plugins.json`)).json());
+  const raw = file.plugins.find((p) => p.name === 'immich-raw');
+  const vid = file.plugins.find((p) => p.name === 'immich-video');
+  check('real: immich-raw ok, tested with this Immich', raw?.status === 'ok' && raw.immichUntested === false, raw);
+  check('real: immich-raw lists the culler as an optional service (not running here)', raw?.services?.[0]?.name === 'culler' && raw.services[0].optional && !raw.services[0].ok, raw?.services);
+  check('real: immich-video ok', vid?.status === 'ok' && vid.immichUntested === false, vid);
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  const login = await context.request.post(`${RBASE}/api/auth/login`, { data: LOGIN });
+  if (!login.ok()) throw new Error(`browser login failed: ${login.status()}`);
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(`${page.url()}: ${e.message}`));
+  const ACTIONS = '[data-testid="asset-viewer-navbar-actions"]';
+  const viewerButtons = async (id, expected) => {
+    await page.goto(`${RBASE}/photos/${id}`);
+    await page.locator(ACTIONS).waitFor({ timeout: 60_000 });
+    if (await page.locator('[data-dialog-overlay][data-state="open"]').count()) await page.keyboard.press('Escape');
+    return until(`viewer buttons on ${id}`, async () => {
+      const v = await ourButtons(page, ACTIONS);
+      return JSON.stringify(v) === JSON.stringify(expected) ? v : null;
+    }, 20_000).catch(() => ourButtons(page, ACTIONS));
+  };
+
+  try {
+    const onPhoto = await viewerButtons(photo, ['immich-raw:edit']);
+    check('real: a photo (not a RAW) gets immich-raw\'s Edit, no video button', JSON.stringify(onPhoto) === '["immich-raw:edit"]', onPhoto);
+    await page.screenshot({ path: join(OUT, 'real-viewer-photo.png') });
+    await page.click('[data-immich-plugin="immich-raw:edit"]');
+    await page.waitForURL(/\/immich-raw\/\?asset=/, { timeout: 15_000 });
+    const rawBack = page.locator('button[aria-label="Back to Immich"]').first();
+    const rawOpened = await rawBack.waitFor({ timeout: 90_000 }).then(() => true, () => false);
+    await page.screenshot({ path: join(OUT, 'real-raw-editor.png') });
+    check('real: immich-raw\'s editor opens through the loader', rawOpened, page.url());
+    if (rawOpened) {
+      await rawBack.click();
+      const back = await page.waitForURL((u) => u.pathname === `/photos/${photo}`, { timeout: 15_000 }).then(() => true, () => false);
+      check('real: immich-raw\'s Back to Immich returns to the same photo', back, page.url());
+    }
+
+    const onVideo = await viewerButtons(video, ['immich-video:edit']);
+    check('real: a video gets immich-video\'s Edit video, no RAW button', JSON.stringify(onVideo) === '["immich-video:edit"]', onVideo);
+    await page.screenshot({ path: join(OUT, 'real-viewer-video.png') });
+    await page.click('[data-immich-plugin="immich-video:edit"]');
+    await page.waitForURL(/\/immich-video\/\?asset=/, { timeout: 15_000 });
+    const videoClose = page.locator('button[aria-label="Close"]').first();
+    const videoOpened = await videoClose.waitFor({ timeout: 60_000 }).then(() => true, () => false);
+    await page.screenshot({ path: join(OUT, 'real-video-editor.png') });
+    check('real: immich-video\'s editor opens through the loader', videoOpened, page.url());
+    if (videoOpened) {
+      // A new project starts unsaved, so Close asks "Leave without saving the changes?".
+      page.once('dialog', (d) => void d.accept());
+      await videoClose.click();
+      const back = await page.waitForURL((u) => u.pathname === `/photos/${video}`, { timeout: 15_000 }).then(() => true, () => false);
+      check('real: immich-video\'s Close returns to the same video', back, page.url());
+    }
+
+    // Both plugins' selection buttons, in the agreed order (no Auto-stack: no culler here).
+    await page.goto(`${RBASE}/photos`);
+    await page.locator('[data-thumbnail-focus-container]').first().waitFor({ timeout: 60_000 });
+    await page.keyboard.press('Control+a');
+    const GROUP = '[data-testid="control-bar"] nav .ms-auto';
+    await page.locator(GROUP).waitFor({ timeout: 15_000 });
+    const expected = ['immich-raw:export', 'immich-raw:geotag', 'immich-raw:review', 'immich-video:make'];
+    const sel = await until('real selection buttons', async () => {
+      const v = await ourButtons(page, GROUP);
+      return JSON.stringify(v) === JSON.stringify(expected) ? v : null;
+    }, 20_000).catch(() => ourButtons(page, GROUP));
+    check('real: both plugins\' selection buttons, in order', JSON.stringify(sel) === JSON.stringify(expected), sel);
+    await page.screenshot({ path: join(OUT, 'real-selection.png') });
+    await page.click('[data-immich-plugin="immich-video:make"]');
+    const made = await page.waitForURL(/\/immich-video\/\?/, { timeout: 15_000 }).then(() => true, () => false);
+    await page.locator('button[aria-label="Close"]').first().waitFor({ timeout: 60_000 }).catch(() => {});
+    await page.screenshot({ path: join(OUT, 'real-make-video.png') });
+    check('real: Make a video hands the selection to immich-video (same tab)', made && /[?&](new|asset)=/.test(page.url()), page.url());
+    check('real: no uncaught errors on the pages', pageErrors.length === 0, pageErrors);
+  } finally {
+    await browser.close();
+  }
 }
 
 let failed = false;
 try {
-  await main();
+  const ids = await main();
+  if (REAL) await realPlugins(ids);
 } catch (err) {
   failed = true;
   console.error(err);

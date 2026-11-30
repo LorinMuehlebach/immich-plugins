@@ -19,6 +19,13 @@ generated config runs when the image is built.
 - `npm run e2e -- --keep`: leave the stack running (http://127.0.0.1:8095,
   admin@example.com / immich-plugins-e2e).
 - `npm run e2e -- --no-up`: run the checks against a stack that is already up.
+- `npm run e2e -- --real`: also the real immich-raw and immich-video behind a second loader
+  (port 8096, `E2E_REAL_PORT`). They are built from a `git archive` of each plugin's branch
+  (`IMMICH_RAW_DIR`, `IMMICH_VIDEO_DIR`; default `../immich-raw-loader` and
+  `../immich-video-loader`) with this checkout's kit, by [plugins/Dockerfile](plugins/Dockerfile),
+  because their own Dockerfiles can't reach the kit until it is on npm. Checks: plugins.json, the
+  right button per asset type, both editors open and go back, both plugins' selection buttons in
+  order, Make a video, no uncaught page errors. Needs `ffmpeg` for the test video.
 - `E2E_PORT`, `E2E_BIND`: where the loader listens (127.0.0.1:8095).
 
 Needs Docker and Playwright's Chromium (`npx playwright-core install chromium-headless-shell`).
