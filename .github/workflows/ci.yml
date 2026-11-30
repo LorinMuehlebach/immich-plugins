@@ -1,0 +1,56 @@
+name: CI
+
+# On every pull request and every push to main:
+#   checks  npm test, npm run check, npm run build
+#   e2e     Immich 3.4 + the loader + stub plugins + the HTTPS image (e2e/README.md)
+# The e2e profile with the real immich-raw and immich-video (--real) needs their checkouts, so it
+# runs by hand (`npm run e2e -- --real`) until both are published with the kit from npm.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: npm run e2e -- --https
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            e2e/out/*.json
+            e2e/out/*.png
+          if-no-files-found: ignore

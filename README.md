@@ -14,9 +14,10 @@ holds what they share:
 - **installing Immich as an app** on phones and computers, with the plugins inside it;
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
-**Status:** the kit and the loader container are built and pass the end-to-end checks against
-Immich 3.4 ([e2e/](e2e/)). No published image yet; the plugins move onto it next. See [docs/plan.md](docs/plan.md) and
-[docs/plugin-contract.md](docs/plugin-contract.md).
+**Status:** the loader, the status page, installing as an app and the HTTPS container are built
+and pass the end-to-end checks against Immich 3.4 ([e2e/](e2e/)). The images aren't published
+yet, and immich-raw and immich-video move onto the loader in their next releases. The plan is in
+[docs/plan.md](docs/plan.md).
 
 ## Why a plugin loader
 
@@ -47,10 +48,9 @@ If Immich adds UI extensions of its own, plugins should move to them. Work that 
 plugin (acting on assets when they are uploaded or recognised) can also be written as an Immich
 Workflow plugin today.
 
-## How installing a plugin will work
+## Installing
 
-Add the plugin's container to the compose file you run Immich with, and add it to the loader's
-list:
+Add the loader in front of Immich, then each plugin's container and an entry in the loader's list:
 
 ```yaml
   immich-plugin-loader:
@@ -60,10 +60,34 @@ list:
       PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
 ```
 
-Then `docker compose up -d`. A full example is in
-[deploy/compose.example.yml](deploy/compose.example.yml); for your own reverse proxy see
-[deploy/snippets/](deploy/snippets/). The plugins' buttons appear in Immich after a reload, and
-`/immich-plugins/` shows whether each plugin is running.
+Then `docker compose up -d`. The plugins' buttons appear in Immich after a reload, and
+`/immich-plugins/` (also **Plugins** in Immich's account menu) shows whether each plugin is
+running.
+
+- [Installation](docs/installation.md): the loader, adding, updating and removing plugins.
+- [HTTPS on your home network](deploy/https/README.md), with DuckDNS or Cloudflare.
+- [Install Immich as an app](docs/install-as-app.md), with the plugins inside it.
+- [Your own reverse proxy](deploy/snippets/README.md).
+- [Writing a plugin](docs/writing-a-plugin.md), and the [plugin contract](docs/plugin-contract.md).
+
+## Development
+
+```sh
+npm install
+npm test            # unit tests (vitest)
+npm run check       # svelte-check, tsc, the kit's import rule
+npm run build       # kit, loader.js, userscript, entrypoint, status page
+npm run e2e         # Immich 3.4 + the loader + stub plugins in Docker (e2e/README.md)
+```
+
+| Path | What |
+|---|---|
+| `packages/kit` | `@immich-plugins/kit`: routes, Immich's selectors, selection handoff, manifest checks, the `registerPlugin` runtime |
+| `packages/loader` | `loader.js`, the userscript, and the container's entrypoint (`src/host/`) |
+| `apps/status` | The status and install-help page at `/immich-plugins/` |
+| `deploy/host` | The loader image (nginx + the entrypoint) |
+| `deploy/https` | The HTTPS image (Caddy with DuckDNS and Cloudflare) |
+| `e2e` | End-to-end checks |
 
 ## License
 

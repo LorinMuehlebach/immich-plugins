@@ -193,25 +193,31 @@ Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by s
 
 ## Phase 5: HTTPS
 
-- [ ] Move `/projects/immich-raw/deploy/https/` to `deploy/https/`.
-- [ ] One image with both `caddy-dns/duckdns` and `caddy-dns/cloudflare` (xcaddy).
-- [ ] `https.env`: `HTTPS_HOST`, `DNS_PROVIDER` (`duckdns` | `cloudflare`), `DUCKDNS_TOKEN` or
+- [x] Move `/projects/immich-raw/deploy/https/` to `deploy/https/`. (Copied and adapted; immich-raw's
+      guide, on its `feature/plugin-loader` branch, points loader users here.)
+- [x] One image with both `caddy-dns/duckdns` and `caddy-dns/cloudflare` (xcaddy). Caddy 2.11.9,
+      duckdns v0.5.0, cloudflare v0.2.4; the build runs `caddy validate` on both Caddyfiles.
+- [x] `https.env`: `HTTPS_HOST`, `DNS_PROVIDER` (`duckdns` | `cloudflare`), `DUCKDNS_TOKEN` or
       `CLOUDFLARE_API_TOKEN`, `UPSTREAM` (default `immich-plugin-loader:80`). The entrypoint
       picks the provider's `tls { dns … }` and stops with a clear message when something is
-      missing or unknown.
-- [ ] README: the DuckDNS guide as it is (LAN IP, no updater, DNS-rebind exception, port 443 or
+      missing or unknown. (Without `DNS_PROVIDER` the token that is set decides, so immich-raw's
+      `https.env` works unchanged.)
+- [x] README: the DuckDNS guide as it is (LAN IP, no updater, DNS-rebind exception, port 443 or
       8443, `https-data` volume) plus a Cloudflare section (A record to the LAN IP, proxy off /
       grey cloud, token with Zone:DNS:Edit on that zone only). A "your own reverse proxy" section
       listing what it must keep: `X-Forwarded-Proto`, WebSockets, no upload limit.
-- [ ] Publish the image (amd64, arm64).
-- [ ] The status page explains what HTTPS adds and links here when not on a secure context.
+- [ ] Publish the image (amd64, arm64). `.github/workflows/images.yml` does it on a `v*` tag (ask
+      before tagging).
+- [x] The status page explains what HTTPS adds and links here when not on a secure context.
 
 ## Phase 6: CI, docs, rollout
 
 - [ ] GitHub Actions: test/check/build on pull requests; e2e; publish images to ghcr and the
-      kit to npm on tags.
-- [ ] Docs: install, add/update/remove a plugin, HTTPS, install as an app, writing a plugin.
-- [ ] immich-raw and immich-video docs point here for installation.
+      kit to npm on tags. Done: `ci.yml` (checks, e2e with `--https`), `images.yml` (both images
+      on tags). Open: publishing the kit (needs its build and the npm name decided first).
+- [x] Docs: install, add/update/remove a plugin, HTTPS, install as an app, writing a plugin.
+- [x] immich-raw and immich-video docs point here for installation (on their
+      `feature/plugin-loader` branches).
 - [ ] Later: remove the standalone pass-through from both plugins.
 
 ## Proposed, not decided: knowing what a plugin runs
