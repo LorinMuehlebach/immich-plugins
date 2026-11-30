@@ -15,9 +15,8 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   - **immich-raw 1.1.0** released 2026-11-30 (PR #13, tag `v1.1.0`): the first release on the
     loader. Checked before: `e2e/smoke.mjs` 21/21 against the standalone image (works without the
     loader: its own runtime starts), the buttons in both setups.
-  - **immich-video** `main` is pushed; 0.1.0 is prepared but not released: two local commits (an
-    image workflow and CI, version 0.1.0, README status), release notes drafted. Waiting for the
-    user to make the repository public; then push `main`, tag `v0.1.0`, create the release.
+  - **immich-video 0.1.0** released 2026-11-30 (repository public, tag `v0.1.0`, image workflow
+    and CI added).
   - The `-loader` worktrees (`/projects/immich-*-loader`, branch `feature/plugin-loader`) are
     merged and can be removed.
   - Both depend on `@immich-frontend-plugins/kit` `^0.1.0` from npm; their own Docker images
@@ -51,9 +50,7 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
    page (`apps/status/src/lib/platform.ts`) if a browser's menu wording differs.
 5. **A real certificate**: run `deploy/https` once with a DuckDNS token (and a Cloudflare zone if
    one is at hand).
-6. **immich-video 0.1.0**: once its repository is public, push `main`, tag `v0.1.0`, release
-   (notes as drafted: what it does, installing, known gaps). immich-raw's pages still lack
-   `viewport-fit=cover` and safe-area insets.
+6. immich-raw's pages still lack `viewport-fit=cover` and safe-area insets.
 8. "Proposed, not decided: knowing what a plugin runs" in the plan: the user's to decide.
 
 ## Things to know
