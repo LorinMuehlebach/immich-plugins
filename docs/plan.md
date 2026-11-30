@@ -76,20 +76,20 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
 
 ## Phase 1: the kit
 
-- [ ] Root `package.json` (workspaces `apps/*`, `packages/*`; scripts `test`, `check`, `build`),
+- [x] Root `package.json` (workspaces `apps/*`, `packages/*`; scripts `test`, `check`, `build`),
       `tsconfig.json`, `vitest.config.ts` like immich-video's.
-- [ ] Copy `/projects/immich-video/packages/kit` with its tests.
-- [ ] Merge in what immich-raw has that the kit lacks or does newer: compare
+- [x] Copy `/projects/immich-video/packages/kit` with its tests.
+- [x] Merge in what immich-raw has that the kit lacks or does newer: compare
       `/projects/immich-raw/packages/inject/src/{selection,handoff,routes,selectors}.ts` and the
       button code in `main.ts` (`iconButton`, `handOffSelection`, `selectionButton`, `linkTo`,
       `install`). Keep RAW-specific code out (`raw.ts`, `stack.ts`, `culler.ts`, the editor URL
       builders stay in immich-raw).
-- [ ] One `fetch` wrapper per page under `window.__immichPluginsSelection`; a second install is
+- [x] One `fetch` wrapper per page under `window.__immichPluginsSelection`; a second install is
       a no-op.
-- [ ] `manifest.ts`: add `apiVersion`, `services`, `shortcut`, reserved names; tests for every
+- [x] `manifest.ts`: add `apiVersion`, `services`, `shortcut`, reserved names; tests for every
       rule in the contract.
-- [ ] `pwa.ts`: move `isInstalledApp` from `routes.ts`, add `openPluginPage(url, { newTab })`.
-- [ ] `runtime.ts` + `register.ts`: the `registerPlugin` API from the contract.
+- [x] `pwa.ts`: move `isInstalledApp` from `routes.ts`, add `openPluginPage(url, { newTab })`.
+- [x] `runtime.ts` + `register.ts`: the `registerPlugin` API from the contract.
   - One observer (`MutationObserver` on `document.body`, work batched in
     `requestAnimationFrame`), history hooks (`pushState`, `replaceState`, `popstate`, Navigation
     API when present).
@@ -101,7 +101,8 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
   - Second runtime on a page registers into the first (`window.__immichPluginLoader`).
   - Unit tests with happy-dom or jsdom against small HTML fixtures of Immich's toolbars (take
     the markup from Immich 3.4).
-- [ ] Done when: `npm test`, `npm run check` pass; the kit has no imports outside itself.
+- [x] Done when: `npm test`, `npm run check` pass; the kit has no imports outside itself
+      (`scripts/check-kit-imports.mjs`, part of `npm run check`).
 
 ## Phase 2: the host container and loader.js
 

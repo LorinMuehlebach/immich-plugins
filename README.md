@@ -14,7 +14,7 @@ holds what they share:
 - **installing Immich as an app** on phones and computers, with the plugins inside it;
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
-**Status:** planned, not built yet. See [docs/plan.md](docs/plan.md) and
+**Status:** the kit (`packages/kit`) is built and tested; the loader container is next. See [docs/plan.md](docs/plan.md) and
 [docs/plugin-contract.md](docs/plugin-contract.md).
 
 ## How installing a plugin will work

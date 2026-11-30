@@ -54,8 +54,10 @@ The loader proxies all of `/<name>/` to the plugin unchanged. It forwards `Host`
 | `services` | Optional. Backends the plugin routes itself. `path` and `health` follow the same rules as `inject`. `health` must answer 2xx when the service works. `optional: true`: the plugin works without it; the service shows as "not running" instead of the plugin showing as broken. |
 | `shortcut` | Optional. Added to the shortcuts of the installed Immich app (long press on the app icon). `url` is relative to `/<name>/`; `""` is the plugin's start page. |
 
-`parseManifest` in `@immich-plugins/kit/manifest` checks all of this; the loader uses the same
-function.
+`parseManifest` in `@immich-plugins/kit/manifest` checks all of this (`checkManifest` also says
+what is wrong, for the status page); the loader uses the same functions. Paths containing `..`
+or `%2e%2e` segments, backslashes, a scheme or a leading `/` are refused. The reserved names are
+`RESERVED_NAMES` there (Immich 3.4's top-level paths).
 
 ## Rules for the injected script
 
@@ -80,15 +82,20 @@ function.
 `registerPlugin` from `@immich-plugins/kit/register`:
 
 ```ts
+import { registerPlugin } from '@immich-plugins/kit/register';
+import { openPluginPage } from '@immich-plugins/kit/pwa';
+import { handoffPrefix, withHandoff } from '@immich-plugins/kit/handoff';
+
 registerPlugin({
   name: 'immich-raw',
   apiVersion: 1,
   viewerButtons: [{
     id: 'edit',                         // marker: data-immich-plugin="immich-raw:edit"
-    label: 'Edit RAW',
+    label: 'Edit RAW',                  // aria-label; also the tooltip unless `title` is set
+    title: 'Edit with immich-raw',      // optional tooltip
     icon: mdiIris,                      // 24×24 SVG path
-    order: 10,                          // position among all plugins' viewer buttons
-    visible: (route) => isRawOrHasRaw(route.assetId),   // boolean | Promise<boolean>
+    order: 10,                          // position among all plugins' viewer buttons (default 100)
+    visible: (route) => isRawOrHasRaw(route.assetId),   // optional; boolean | Promise<boolean>
     href: (route) => editorUrl(route),  // string | Promise<string>; opened with openPluginPage
   }],
   selectionButtons: [{
@@ -96,9 +103,11 @@ registerPlugin({
     label: 'Export',
     icon: mdiExport,
     order: 10,
-    visible: (ctx) => true,             // ctx: { page: 'timeline' | 'album:<id>' | 'person:<id>', count }
-    onClick: (sel, ctx) => openPluginPage(withHandoff('/immich-raw/?export', sel)),
+    visible: (ctx) => ctx.count >= 1,   // ctx: { page: 'timeline' | 'album:<id>' | 'person:<id>', count }
+    onClick: (sel, ctx) =>
+      openPluginPage(withHandoff('/immich-raw/', 'export', handoffPrefix('immich-raw'), sel), { newTab: ctx.newTab }),
     // sel: { ids, expected } — the full selection, read through Immich's download shortcut
+    // ctx: { page, count, newTab } — newTab: the click had Shift, Ctrl or Cmd
   }],
 });
 ```
@@ -106,24 +115,40 @@ registerPlugin({
 - **Viewer buttons** go in the asset viewer's toolbar; `route` is
   `{ assetId, context }` from `parseViewerRoute`. `visible` and `href` results are cached per
   asset for as long as the page is open.
-- **Selection buttons** go in the toolbar shown while assets are selected.
+- **Selection buttons** go in the toolbar shown while assets are selected. `visible` results are
+  cached per page and count while the selection lasts.
+- Buttons are sorted by `order`, then plugin name, and go before Immich's own buttons. Each
+  carries `data-immich-plugin="<name>:<id>"`.
 - The loader keeps the buttons in place across Immich's re-renders and route changes, replaces
   them instead of duplicating them, and leaves out shared links, trash and the locked folder.
-- Clicks with Shift (or Ctrl/Cmd) open a new tab, except in the installed app.
+- Viewer buttons: Shift, Ctrl/Cmd or a middle click opens a new tab, except in the installed
+  app. Selection buttons pass that wish on as `ctx.newTab`.
+- When a plugin's own state changes what `visible` or `href` would answer, it calls
+  `refreshPlugin(name)` (kit) / `window.__immichPluginLoader.refresh(name)`.
+- A button with a bad `id`, `label`, `icon` or missing callback is skipped and logged; the
+  plugin's other buttons still show. A second `registerPlugin` with the same name is ignored. A
+  plugin whose `apiVersion` the loader doesn't support is refused and logged (and its manifest
+  shows as `invalid` on the status page).
+
+`window.__immichPluginLoader` is `{ apiVersion, origin, registerPlugin, refresh }`. Kit versions
+on one page share it, so new members are only ever added as optional; anything else needs a new
+`apiVersion`.
 
 ### Without the loader (transition)
 
 While plugins still ship their standalone pass-through containers, their `inject.js` checks for
 `window.__immichPluginLoader`. If it is missing, it starts the copy of the loader runtime that
 the kit bundles (`@immich-plugins/kit/runtime`). If two runtimes start on one page, the second
-one registers with the first and does nothing else.
+one registers with the first and does nothing else. `registerPlugin` from the kit does all of
+this.
 
 ## Handing a selection to a plugin page
 
 Immich keeps only the thumbnails on screen in the page. The loader reads the full selection
 through Immich's download shortcut (one shared `fetch` wrapper,
-`window.__immichPluginsSelection`) before calling `onClick`. `writeHandoff()` stores the ids
-under a one-off key with the plugin's prefix; the plugin page receives `?<param>=<key>` and calls
+`window.__immichPluginsSelection`) before calling `onClick`. `withHandoff(base, param, prefix, sel)`
+(or `writeHandoff()`) stores the ids under a one-off key with the plugin's prefix (default
+`<name>.handoff.`, `handoffPrefix(name)`); the plugin page receives `?<param>=<key>` and calls
 `takeHandoff()`. Handoffs expire after 24 hours.
 
 ## Plugin pages
@@ -139,8 +164,9 @@ Server code runs in the plugin's own containers, never in the loader. The plugin
 routes `/<name>/<service path>` to its backend, as immich-raw's nginx already does for
 `/immich-raw/culler/`. Backends authenticate requests by passing the user's Immich cookie on to
 Immich (see immich-raw's `services/culler/src/culler/auth.py`). The loader only checks `health`
-every 60 s and shows the result; the kit's `serviceAvailable(name)` asks the loader's
-`plugins.json` so buttons can hide when an optional service is down.
+every 60 s and shows the result; the kit's `serviceAvailable(plugin, service)` asks the
+loader's `plugins.json` so buttons can hide when an optional service is down. It answers `null`
+without a loader (standalone): the plugin checks the service itself then.
 
 ## Data in Immich
 

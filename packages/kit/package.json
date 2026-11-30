@@ -1,0 +1,20 @@
+{
+  "name": "@immich-plugins/kit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Browser kit for Immich frontend plugins: routes, Immich's DOM, selection handoff, manifest checks and the registerPlugin runtime.",
+  "exports": {
+    "./dom": "./src/dom.ts",
+    "./handoff": "./src/handoff.ts",
+    "./immich": "./src/immich.ts",
+    "./manifest": "./src/manifest.ts",
+    "./pwa": "./src/pwa.ts",
+    "./register": "./src/register.ts",
+    "./routes": "./src/routes.ts",
+    "./runtime": "./src/runtime.ts",
+    "./selection": "./src/selection.ts",
+    "./services": "./src/services.ts"
+  }
+}
