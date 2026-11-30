@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PluginState } from '@immich-plugins/kit/services';
+import type { PluginState } from '@immich-frontend-plugins/kit/services';
 import { immichManifest, withPluginShortcuts } from './manifest.ts';
 
 // Immich 3.4.0's web/static/manifest.json, cut down.

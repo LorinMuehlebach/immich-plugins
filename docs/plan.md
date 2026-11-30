@@ -10,7 +10,7 @@ immich-raw and immich-video each ship their own copy of the same plumbing:
 | Piece | immich-raw (`/projects/immich-raw`) | immich-video (`/projects/immich-video`) |
 |---|---|---|
 | Front container: nginx serves `/<name>/`, passes the rest to Immich, adds a `<script>` with `sub_filter` | `deploy/nginx.conf.template`, `deploy/Dockerfile` | `deploy/nginx.conf.template`, `deploy/Dockerfile` (almost the same file) |
-| Inject helpers: routes, `isInstalledApp`, handoff, selection, `iconButton`, page watcher | `packages/inject/src/` (`main.ts`, `routes.ts`, `handoff.ts`, `selection.ts`, `selectors.ts`) | `packages/kit/src/` (`@immich-plugins/kit`, copied from raw and generalised) and `packages/inject/src/main.ts` |
+| Inject helpers: routes, `isInstalledApp`, handoff, selection, `iconButton`, page watcher | `packages/inject/src/` (`main.ts`, `routes.ts`, `handoff.ts`, `selection.ts`, `selectors.ts`) | `packages/kit/src/` (`@immich-frontend-plugins/kit`, copied from raw and generalised) and `packages/inject/src/main.ts` |
 | Plugin contract | — | `docs/plugin-contract.md` (moved here as `docs/plugin-contract.md`, extended) |
 | HTTPS: Caddy + DuckDNS DNS-01 for a LAN name | `deploy/https/` (`Caddyfile`, `Dockerfile`, `README.md`) | — |
 | Userscript fallback | `packages/inject/vite.config.ts` | — |
@@ -25,13 +25,15 @@ Problems with that:
 
 ## Decisions
 
-1. **Names.** Repo `immich-plugins`. Kit `@immich-plugins/kit` (immich-video already imports it
-   under that name). Host image `ghcr.io/lorinmuehlebach/immich-plugin-loader`, HTTPS image
+1. **Names.** Repo `immich-plugins`. Kit `@immich-frontend-plugins/kit` (renamed from
+   `@immich-plugins/kit` on 2026-11-30, before anything was published; the npm name only, the
+   rest keeps `immich-plugins`). Host image `ghcr.io/lorinmuehlebach/immich-plugin-loader`, HTTPS image
    `ghcr.io/lorinmuehlebach/immich-plugin-loader-https`. The loader's own URL path is
    `/immich-plugins/`.
 2. **Kit distribution: npm**, public, semver; plugins depend on a range. (Needs the
-   `immich-plugins` npm org, or fall back to `@lorinmuehlebach/immich-plugins-kit`; ask before
-   publishing.)
+   `immich-frontend-plugins` npm organisation; ask before publishing.) Published from a compiled
+   copy (`scripts/build-kit-package.mjs`); in this repo and through `file:` links the kit is used
+   as TypeScript source.
 3. **The loader owns the DOM observer.** One `MutationObserver`, one set of history hooks, one
    `fetch` wrapper for all plugins. Plugins declare buttons with `registerPlugin`
    (`docs/plugin-contract.md`).
@@ -49,7 +51,7 @@ Problems with that:
 ## Repo layout (target)
 
 ```
-packages/kit/          @immich-plugins/kit
+packages/kit/          @immich-frontend-plugins/kit
   src/routes.ts        parseViewerRoute, pageContext, isExcludedPath, isSafeReturnPath, withParams
   src/dom.ts           all Immich selectors (with versions), iconButton, linkTo, removeMarked
   src/selection.ts     selectionBar, selectedCount, installDownloadCatcher (shared), selectedIds

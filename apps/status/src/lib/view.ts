@@ -1,5 +1,5 @@
 // plugins.json as rows for the status page.
-import type { PluginState, PluginsFile } from '@immich-plugins/kit/services';
+import type { PluginState, PluginsFile } from '@immich-frontend-plugins/kit/services';
 
 export type Health = 'ok' | 'warn' | 'error';
 

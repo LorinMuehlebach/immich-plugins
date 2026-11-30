@@ -54,7 +54,7 @@ The loader proxies all of `/<name>/` to the plugin unchanged. It forwards `Host`
 | `services` | Optional. Backends the plugin routes itself. `path` and `health` follow the same rules as `inject`. `health` must answer 2xx when the service works. `optional: true`: the plugin works without it; the service shows as "not running" instead of the plugin showing as broken. |
 | `shortcut` | Optional. Added to the shortcuts of the installed Immich app (long press on the app icon). `url` is relative to `/<name>/`; `""` is the plugin's start page. |
 
-`parseManifest` in `@immich-plugins/kit/manifest` checks all of this (`checkManifest` also says
+`parseManifest` in `@immich-frontend-plugins/kit/manifest` checks all of this (`checkManifest` also says
 what is wrong, for the status page); the loader uses the same functions. Paths containing `..`
 or `%2e%2e` segments, backslashes, a scheme or a leading `/` are refused. The reserved names are
 `RESERVED_NAMES` there (Immich 3.4's top-level paths).
@@ -66,7 +66,7 @@ or `%2e%2e` segments, backslashes, a scheme or a leading `/` are refused. The re
 - **Declare, don't patch.** Call `registerPlugin` (below). Don't add your own
   `MutationObserver`, history hooks or `fetch` wrappers: the loader runs one of each for all
   plugins.
-- **No Immich SDK.** Use plain `fetch` with the session cookie (`@immich-plugins/kit/immich`), so
+- **No Immich SDK.** Use plain `fetch` with the session cookie (`@immich-frontend-plugins/kit/immich`), so
   Immich's pages stay fast.
 - **Storage:** prefix localStorage and IndexedDB keys with the plugin name
   (`immich-video.handoff.…`).
@@ -79,12 +79,12 @@ or `%2e%2e` segments, backslashes, a scheme or a leading `/` are refused. The re
 ### `registerPlugin` (apiVersion 1)
 
 `window.__immichPluginLoader.registerPlugin(...)`, wrapped by the kit as
-`registerPlugin` from `@immich-plugins/kit/register`:
+`registerPlugin` from `@immich-frontend-plugins/kit/register`:
 
 ```ts
-import { registerPlugin } from '@immich-plugins/kit/register';
-import { openPluginPage } from '@immich-plugins/kit/pwa';
-import { handoffPrefix, withHandoff } from '@immich-plugins/kit/handoff';
+import { registerPlugin } from '@immich-frontend-plugins/kit/register';
+import { openPluginPage } from '@immich-frontend-plugins/kit/pwa';
+import { handoffPrefix, withHandoff } from '@immich-frontend-plugins/kit/handoff';
 
 registerPlugin({
   name: 'immich-raw',
@@ -138,7 +138,7 @@ on one page share it, so new members are only ever added as optional; anything e
 
 While plugins still ship their standalone pass-through containers, their `inject.js` checks for
 `window.__immichPluginLoader`. If it is missing, it starts the copy of the loader runtime that
-the kit bundles (`@immich-plugins/kit/runtime`). If two runtimes start on one page, the second
+the kit bundles (`@immich-frontend-plugins/kit/runtime`). If two runtimes start on one page, the second
 one registers with the first and does nothing else. `registerPlugin` from the kit does all of
 this.
 

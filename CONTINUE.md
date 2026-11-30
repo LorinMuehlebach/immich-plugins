@@ -9,7 +9,7 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 - **Here** (`main`, local commits, pushed up to phase 1 only): the kit, `loader.js`, the
   loader image, the status page and menu entry, the manifest shortcuts and iOS tags, the HTTPS
   image, CI workflows, docs (installation, HTTPS, install as an app, writing a plugin, migration).
-- **Checks:** `npm test` (151), `npm run check`, `npm run build`; `npm run e2e -- --https`
+- **Checks:** `npm test` (151), `npm run check`, `npm run build`, `npm run kit:package`; `npm run e2e -- --https`
   43/43; `npm run e2e -- --real` 47/47 (last run before phase 5, nothing in its path changed).
 - **Plugins** (local branches `feature/plugin-loader`, not pushed):
   - immich-video in `/projects/immich-video-loader` (from `main`);
@@ -28,9 +28,11 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 ## Next (each needs the user)
 
 1. **Push** this repo's `main` (phases 2–6) and see CI run. Ask first.
-2. **Publish kit 0.1** (decision 2): build to JS + `.d.ts`, drop `private`, choose the npm name
-   (`@immich-plugins` org or `@lorinmuehlebach/immich-plugins-kit` with an alias), add a publish
-   job; then swap the plugins' `file:` links for `^0.1.0` and check their own Dockerfiles build.
+2. **Publish kit 0.1** as `@immich-frontend-plugins/kit` (name decided). Ready: `npm run
+   kit:package` builds and checks the package; `.github/workflows/kit.yml` publishes it on a
+   `kit-v0.1.0` tag. Needs from the user: the npm organisation `immich-frontend-plugins`, the
+   `NPM_TOKEN` secret, this repo public (for `--provenance`), and the go-ahead. Then swap the
+   plugins' `file:` links for `^0.1.0` and check their own Dockerfiles build.
 3. **Tag v0.1.0** to publish the images (ask first).
 4. **Devices** (needs HTTPS): Android Chrome, iOS Safari, desktop Chrome/Edge: install, plugin
    page inside the app, back, shortcuts (not on iOS). Correct the install steps on the status

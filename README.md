@@ -10,7 +10,7 @@ holds what they share:
 - **the loader** (`immich-plugin-loader` container): takes Immich's port, serves every plugin
   under `/<name>/`, adds the plugins' buttons to Immich's pages and passes everything else on to
   Immich;
-- **`@immich-plugins/kit`**: the browser code plugins use inside Immich's pages;
+- **`@immich-frontend-plugins/kit`**: the browser code plugins use inside Immich's pages;
 - **installing Immich as an app** on phones and computers, with the plugins inside it;
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
@@ -82,7 +82,7 @@ npm run e2e         # Immich 3.4 + the loader + stub plugins in Docker (e2e/READ
 
 | Path | What |
 |---|---|
-| `packages/kit` | `@immich-plugins/kit`: routes, Immich's selectors, selection handoff, manifest checks, the `registerPlugin` runtime |
+| `packages/kit` | `@immich-frontend-plugins/kit`: routes, Immich's selectors, selection handoff, manifest checks, the `registerPlugin` runtime |
 | `packages/loader` | `loader.js`, the userscript, and the container's entrypoint (`src/host/`) |
 | `apps/status` | The status and install-help page at `/immich-plugins/` |
 | `deploy/host` | The loader image (nginx + the entrypoint) |

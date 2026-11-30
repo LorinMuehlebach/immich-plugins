@@ -9,6 +9,6 @@
     "build": "vite build && vite build --mode userscript && vite build --mode host"
   },
   "dependencies": {
-    "@immich-plugins/kit": "*"
+    "@immich-frontend-plugins/kit": "*"
   }
 }

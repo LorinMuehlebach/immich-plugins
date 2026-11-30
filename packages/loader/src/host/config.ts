@@ -1,5 +1,5 @@
 // The container's settings (environment) and the nginx config made from them.
-import { isValidPluginName, RESERVED_NAMES } from '@immich-plugins/kit/manifest';
+import { isValidPluginName, RESERVED_NAMES } from '@immich-frontend-plugins/kit/manifest';
 
 export interface PluginEntry {
   name: string;

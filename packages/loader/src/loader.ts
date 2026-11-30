@@ -1,10 +1,10 @@
 // loader.js: the one script the loader container adds to Immich's pages (and, with a userscript
 // header, immich-plugins.user.js). It starts the runtime (one observer, history hooks and fetch
 // wrapper for all plugins) and adds each working plugin's inject.js, which calls registerPlugin.
-import { injectUrl } from '@immich-plugins/kit/manifest';
-import { startRuntime } from '@immich-plugins/kit/runtime';
+import { injectUrl } from '@immich-frontend-plugins/kit/manifest';
+import { startRuntime } from '@immich-frontend-plugins/kit/runtime';
 import { updateMenuLink } from './menu.ts';
-import { PLUGINS_JSON_URL, type PluginsFile } from '@immich-plugins/kit/services';
+import { PLUGINS_JSON_URL, type PluginsFile } from '@immich-frontend-plugins/kit/services';
 
 const LOG = '[immich-plugins]';
 

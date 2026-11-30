@@ -1,0 +1,54 @@
+name: Kit
+
+# Publishes @immich-frontend-plugins/kit to npm when a tag like kit-v0.1.0 is pushed; the tag must
+# match the version in packages/kit/package.json. Started by hand (workflow_dispatch) it builds
+# and checks the package and runs `npm publish --dry-run` only.
+#
+# Needs the repository secret NPM_TOKEN: an npm token allowed to publish to the
+# @immich-frontend-plugins organisation. --provenance links the package to this workflow run on
+# npmjs.com (needs a public repository).
+
+on:
+  push:
+    tags: ['kit-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - name: Build and check the package
+        run: npm run kit:package
+
+      - name: The tag matches the version
+        if: startsWith(github.ref, 'refs/tags/kit-v')
+        run: |
+          version=$(node -p "require('./build/kit-package/package.json').version")
+          if [ "kit-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match packages/kit/package.json version $version" >&2
+            exit 1
+          fi
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/kit-v')
+        run: npm publish ./build/kit-package --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish (dry run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/kit-v') }}
+        run: npm publish ./build/kit-package --access public --dry-run

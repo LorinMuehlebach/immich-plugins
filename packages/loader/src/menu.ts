@@ -1,6 +1,6 @@
 // "Plugins" in Immich's account menu: a link to the loader's status and install-help page
 // (/immich-plugins/). A copy of Immich's own "Account settings" link, so it looks the same.
-import { ACCOUNT_SETTINGS_LINK_SELECTOR } from '@immich-plugins/kit/dom';
+import { ACCOUNT_SETTINGS_LINK_SELECTOR } from '@immich-frontend-plugins/kit/dom';
 
 export const MENU_ATTR = 'data-immich-plugins-menu';
 export const STATUS_PAGE = '/immich-plugins/';

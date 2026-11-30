@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PluginState, PluginsFile } from '@immich-plugins/kit/services';
+import type { PluginState, PluginsFile } from '@immich-frontend-plugins/kit/services';
 import { addScripts, injectScripts, load } from './loader.ts';
 
 const plugin = (name: string, extra: Partial<PluginState> = {}, inject: string | null = 'inject.js'): PluginState => ({

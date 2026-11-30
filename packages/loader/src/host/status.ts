@@ -1,7 +1,7 @@
 // /immich-plugins/plugins.json: each configured plugin's manifest, status and services, checked
 // every 60 s from inside the container.
-import { checkManifest, pluginPath, supportsImmich } from '@immich-plugins/kit/manifest';
-import type { PluginState, PluginsFile, ServiceState } from '@immich-plugins/kit/services';
+import { checkManifest, pluginPath, supportsImmich } from '@immich-frontend-plugins/kit/manifest';
+import type { PluginState, PluginsFile, ServiceState } from '@immich-frontend-plugins/kit/services';
 import type { Settings } from './config.ts';
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PluginState } from '@immich-plugins/kit/services';
+import type { PluginState } from '@immich-frontend-plugins/kit/services';
 import { pluginRow, pluginRows } from './view.ts';
 
 const manifest = (name: string, extra = {}) => ({ manifestVersion: 1 as const, name, title: `T ${name}`, version: '1.2', immich: ['3.3', '3.4'], services: [], ...extra });

@@ -1,7 +1,7 @@
 <script lang="ts">
   // /immich-plugins/: the installed plugins and how to install Immich (with them) as an app.
-  import { isInstalledApp } from '@immich-plugins/kit/pwa';
-  import { PLUGINS_JSON_URL, type PluginsFile } from '@immich-plugins/kit/services';
+  import { isInstalledApp } from '@immich-frontend-plugins/kit/pwa';
+  import { PLUGINS_JSON_URL, type PluginsFile } from '@immich-frontend-plugins/kit/services';
   import { installPrompt, promptInstall } from './lib/install.svelte.ts';
   import { detectPlatform, installHelp } from './lib/platform.ts';
   import { pluginRows } from './lib/view.ts';

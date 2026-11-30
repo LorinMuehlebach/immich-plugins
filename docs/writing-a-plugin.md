@@ -43,7 +43,7 @@ own paths (`api`, `photos`, `albums`, …) or `immich-plugins`.
 - `shortcut`: an entry in the installed app's shortcut menu (Android, and Chrome or Edge on
   computers).
 
-`checkManifest` from `@immich-plugins/kit/manifest` checks a manifest exactly as the loader does,
+`checkManifest` from `@immich-frontend-plugins/kit/manifest` checks a manifest exactly as the loader does,
 and says what's wrong. Run it in your tests.
 
 ## The buttons: `inject.js`
@@ -52,11 +52,11 @@ and says what's wrong. Run it in your tests.
 your buttons instead of changing Immich's page yourself:
 
 ```ts
-import { withHandoff } from '@immich-plugins/kit/handoff';
-import { getAsset, memoize } from '@immich-plugins/kit/immich';
-import { openPluginPage } from '@immich-plugins/kit/pwa';
-import { registerPlugin } from '@immich-plugins/kit/register';
-import { withParams } from '@immich-plugins/kit/routes';
+import { withHandoff } from '@immich-frontend-plugins/kit/handoff';
+import { getAsset, memoize } from '@immich-frontend-plugins/kit/immich';
+import { openPluginPage } from '@immich-frontend-plugins/kit/pwa';
+import { registerPlugin } from '@immich-frontend-plugins/kit/register';
+import { withParams } from '@immich-frontend-plugins/kit/routes';
 import { mdiStar, mdiStarBox } from '@mdi/js';
 
 const asset = memoize((id: string) => getAsset(id));
@@ -136,7 +136,7 @@ your own sessions. List the backend in `services` so its health shows on the sta
 
 ## The kit
 
-`@immich-plugins/kit` is the browser code shared by plugins and the loader:
+`@immich-frontend-plugins/kit` is the browser code shared by plugins and the loader:
 
 | Module | What |
 |---|---|
@@ -150,4 +150,4 @@ your own sessions. List the backend in `services` so its health shows on the sta
 | `dom` | Immich's selectors (with the versions they were checked against) and `iconButton` |
 
 It isn't on npm yet. Until it is, immich-raw and immich-video link it from a checkout of this
-repository next to theirs (`"@immich-plugins/kit": "file:../../../immich-plugins/packages/kit"`).
+repository next to theirs (`"@immich-frontend-plugins/kit": "file:../../../immich-plugins/packages/kit"`).

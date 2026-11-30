@@ -1,7 +1,7 @@
 name: CI
 
 # On every pull request and every push to main:
-#   checks  npm test, npm run check, npm run build
+#   checks  npm test, npm run check, npm run build, npm run kit:package
 #   e2e     Immich 3.4 + the loader + stub plugins + the HTTPS image (e2e/README.md)
 # The e2e profile with the real immich-raw and immich-video (--real) needs their checkouts, so it
 # runs by hand (`npm run e2e -- --real`) until both are published with the kit from npm.
@@ -33,6 +33,8 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
+      # The npm package of the kit builds, installs and type-checks like a plugin would use it.
+      - run: npm run kit:package
 
   e2e:
     runs-on: ubuntu-latest

@@ -13,13 +13,12 @@ it already does against Immich 3.4.
 1. **Publish kit 0.1** (decision 2 in the plan; ask first). The plugins' Docker builds copy only
    their own repository, so `file:../immich-plugins/packages/kit` works on this machine but not
    in their images. npm also can't install a package from a subfolder of a git repository.
-   - Before publishing, the kit needs a build: JS + `.d.ts` in `dist/`, `exports` pointing there,
-     `private` removed. Right now it exports `.ts` sources.
-   - Package name: `@immich-plugins/kit` if the npm org can be had, otherwise
-     `@lorinmuehlebach/immich-plugins-kit`. immich-video imports `@immich-plugins/kit/...`
-     today; with the fallback name, add an npm alias
-     (`"@immich-plugins/kit": "npm:@lorinmuehlebach/immich-plugins-kit@^0.1.0"`) so no import
-     has to change.
+   - The package is `@immich-frontend-plugins/kit` (decided 2026-11-30; needs the
+     `immich-frontend-plugins` npm organisation). `npm run kit:package` builds and checks it
+     (compiled JS + `.d.ts` in `build/kit-package/`); `.github/workflows/kit.yml` publishes it on
+     a `kit-v0.1.0` tag (needs the `NPM_TOKEN` secret).
+   - Both plugin branches already import `@immich-frontend-plugins/kit/...` through the `file:`
+     link; once it is on npm, replace the link with `"^0.1.0"` and run `npm install`.
 2. Make this repository public, and put immich-video on GitHub (`gh` can't find
    `LorinMuehlebach/immich-video` yet), so the plugins' docs can link here.
 3. Pick the button `order`s together, so the two plugins' buttons sit in a sensible order:
@@ -72,9 +71,9 @@ hooks, `installDownloadCatcher()`, `removeMarked`/`removeButtons`, the `generati
 What remains is the plugin's own knowledge, written as callbacks:
 
 ```ts
-import { registerPlugin } from '@immich-plugins/kit/register';
-import { openPluginPage } from '@immich-plugins/kit/pwa';
-import { withHandoff } from '@immich-plugins/kit/handoff';
+import { registerPlugin } from '@immich-frontend-plugins/kit/register';
+import { openPluginPage } from '@immich-frontend-plugins/kit/pwa';
+import { withHandoff } from '@immich-frontend-plugins/kit/handoff';
 
 registerPlugin({
   name: 'immich-video',
@@ -106,7 +105,7 @@ no imports.
 Both editors' `vite.config.ts` already write the manifest. Add `apiVersion: 1` (required with
 `inject`), plus `services` and `shortcut` where they apply. The loader refuses a manifest with
 `inject` but no `apiVersion`, and shows it as `invalid` on `/immich-plugins/`. To check a
-manifest, run it through `checkManifest` from `@immich-plugins/kit/manifest`; it gives the same
+manifest, run it through `checkManifest` from `@immich-frontend-plugins/kit/manifest`; it gives the same
 answer as the loader.
 
 ### Kit API that moved or changed (0.1 compared with immich-video's copy)

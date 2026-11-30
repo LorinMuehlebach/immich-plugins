@@ -10,6 +10,6 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@immich-plugins/kit": "*"
+    "@immich-frontend-plugins/kit": "*"
   }
 }

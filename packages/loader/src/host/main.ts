@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import { readSettings, renderPluginLocations, renderServer } from './config.ts';
 import { immichManifest, withPluginShortcuts } from './manifest.ts';
 import { changes, checkAll } from './status.ts';
-import type { PluginsFile } from '@immich-plugins/kit/services';
+import type { PluginsFile } from '@immich-frontend-plugins/kit/services';
 
 const env = process.env;
 const TEMPLATE = env.LOADER_TEMPLATE ?? '/etc/immich-plugins/nginx.conf.template';

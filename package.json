@@ -16,7 +16,8 @@
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "check": "svelte-check --tsconfig apps/status/tsconfig.json --fail-on-warnings && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.host.json --noEmit && node scripts/check-kit-imports.mjs",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "kit:package": "node scripts/build-kit-package.mjs && node scripts/check-kit-package.mjs"
   },
   "engines": {
     "node": ">=22"
