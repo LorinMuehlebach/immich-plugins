@@ -1,0 +1,151 @@
+# Local demo: a throwaway Immich 3.4 behind the loader (built from this checkout) with both
+# plugins built from their checkouts next to this one: immich-raw (with its culler) and
+# immich-video, seeded with each repository's example media. Not for your photos: the login
+# below is public.
+#
+#   docker compose -f demo/compose.yml up -d --build      # start (or rebuild after changes)
+#   docker compose -f demo/compose.yml logs seed-raw seed-video
+#   docker compose -f demo/compose.yml down -v            # remove it all
+#
+# Open http://localhost:8091 and log in as admin@example.com / video-editor-local (immich-video's
+# seed has that password built in; immich-raw's seed is told to use it too).
+# Settings: DEMO_PORT (8091), DEMO_BIND (127.0.0.1; 0.0.0.0 for other devices), IMMICH_RAW_DIR
+# (../../immich-raw), IMMICH_VIDEO_DIR (../../immich-video), both relative to this file.
+name: immich-plugins-demo
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v3.4.0
+    volumes:
+      - library:/data
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: unless-stopped
+
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+
+  # The only container with a port: everything goes through the loader.
+  loader:
+    build:
+      context: ..
+      dockerfile: deploy/host/Dockerfile
+    image: immich-plugin-loader:demo
+    ports:
+      - target: 80
+        published: '${DEMO_PORT:-8091}'
+        host_ip: '${DEMO_BIND:-127.0.0.1}'
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
+    depends_on:
+      immich-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  immich-raw:
+    build:
+      context: ${IMMICH_RAW_DIR:-../../immich-raw}
+      dockerfile: deploy/Dockerfile
+    image: immich-raw:demo
+    restart: unless-stopped
+
+  immich-culler:
+    build:
+      context: ${IMMICH_RAW_DIR:-../../immich-raw}/services/culler
+    image: immich-raw-culler:demo
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      IMMICH_API_KEY_FILE: /secrets/culler-api-key
+    volumes:
+      - culler:/data
+      - secrets:/secrets:ro
+    depends_on:
+      seed-raw-bursts:
+        condition: service_completed_successfully
+    cpus: 2
+    mem_limit: 2g
+    restart: unless-stopped
+
+  immich-video:
+    build:
+      context: ${IMMICH_VIDEO_DIR:-../../immich-video}
+      dockerfile: deploy/Dockerfile
+    image: immich-video:demo
+    restart: unless-stopped
+
+  # immich-raw's demo seed: the admin account, five sample RAWs (album "immich-raw samples") and
+  # the culler's API key; then bursts to cull (album "immich-raw bursts").
+  seed-raw:
+    build:
+      context: ${IMMICH_RAW_DIR:-../../immich-raw}
+      dockerfile: deploy/demo/Dockerfile
+    image: immich-raw-demo-seed:demo
+    command: ['samples']
+    environment:
+      DEMO_PASSWORD: video-editor-local
+      DEMO_PORT: ${DEMO_PORT:-8091}
+    volumes:
+      - secrets:/secrets
+    depends_on:
+      immich-server:
+        condition: service_healthy
+    restart: 'no'
+
+  seed-raw-bursts:
+    image: immich-raw-demo-seed:demo
+    command: ['bursts']
+    environment:
+      DEMO_PASSWORD: video-editor-local
+    depends_on:
+      seed-raw:
+        condition: service_completed_successfully
+    restart: 'no'
+
+  # immich-video's local seed: three generated clips (album "immich-video samples").
+  seed-video:
+    build:
+      context: ${IMMICH_VIDEO_DIR:-../../immich-video}/deploy/local
+      dockerfile_inline: |
+        FROM alpine:3.22
+        RUN apk add --no-cache ffmpeg font-dejavu curl jq
+        COPY seed.sh /seed.sh
+        ENTRYPOINT ["sh", "/seed.sh"]
+    image: immich-video-seed:demo
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      LOCAL_PORT: ${DEMO_PORT:-8091}
+    depends_on:
+      seed-raw:
+        condition: service_completed_successfully
+    restart: 'no'
+
+volumes:
+  library:
+  postgres:
+  culler:
+  secrets:

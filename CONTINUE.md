@@ -11,15 +11,17 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   image, CI workflows, docs (installation, HTTPS, install as an app, writing a plugin, migration).
 - **Checks:** `npm test` (151), `npm run check`, `npm run build`, `npm run kit:package`; `npm run e2e -- --https`
   43/43; `npm run e2e -- --real` 47/47 (last run before phase 5, nothing in its path changed).
-- **Plugins** (local branches `feature/plugin-loader`, not pushed):
+- **Plugins** (branches `feature/plugin-loader`, merged locally into the branches the users work
+  on: immich-video `main`, immich-raw `testing`; nothing pushed):
   - immich-video in `/projects/immich-video-loader` (from `main`);
-  - immich-raw in `/projects/immich-raw-loader` (from `feature/cull-review`, so it merges after
-    that branch); its HTTPS guide points loader users here.
+  - immich-raw in `/projects/immich-raw-loader` (with `testing` merged in: the auto-stack
+    selection button is gone, it's in the cull view now); its HTTPS guide points loader users
+    here.
   - Both depend on `@immich-frontend-plugins/kit` `^0.1.0` from npm; their own Docker images
     build (checked 2026-11-30: each serves its `plugin.json`). `--real` still builds them from
     snapshots with this checkout's kit, so kit changes can be tried before publishing.
-  - The users' own working trees (`/projects/immich-raw`, `/projects/immich-video`) had
-    uncommitted work and were not touched.
+- **Demo** ([demo/compose.yml](demo/compose.yml)): Immich 3.4 + the loader + both plugins (and
+  the culler) built from the sibling checkouts, with both repos' example media, on port 8091.
 - **HTTPS image** (`deploy/https`): Caddy 2.11.9 with duckdns v0.5.0 and cloudflare v0.2.4. The
   entrypoint picks the provider and checks the settings. Getting a real certificate isn't tested
   (no DuckDNS or Cloudflare token here); the e2e runs the image with Caddy's test certificate.
@@ -44,7 +46,8 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
    page (`apps/status/src/lib/platform.ts`) if a browser's menu wording differs.
 5. **A real certificate**: run `deploy/https` once with a DuckDNS token (and a Cloudflare zone if
    one is at hand).
-6. **Plugin branches**: push / open PRs when asked (immich-video isn't on GitHub yet). Standalone
+6. **Plugin branches**: push immich-video `main` and immich-raw `testing` when asked (both
+   GitHub repos are private). Standalone
    mode with the real images isn't checked end to end. immich-raw's pages still lack
    `viewport-fit=cover` and safe-area insets.
 8. "Proposed, not decided: knowing what a plugin runs" in the plan: the user's to decide.
@@ -57,7 +60,7 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 - Immich versions the selectors were checked against: 3.3.6 and 3.4.0 (the account-menu ones
   3.4.0 only); the e2e confirms 3.4.0 in a real Immich.
 - Docker from the devcontainer talks to the host's daemon; every `docker` call asks for approval.
-  Host ports in use: 8089 (immich-video local), 8090 (an immich-raw demo); the e2e uses 8095,
+  Host ports in use: 8089 (immich-video local), 8090 (an immich-raw demo), 8091 (demo/); the e2e uses 8095,
   8096 (`--real`) and 8443 (`--https`).
 - Playwright's `context.request` resolves names in Node, not with the browser's
   `--host-resolver-rules`: log in from the page for made-up hosts (`immich.test`).

@@ -80,6 +80,10 @@ npm run build       # kit, loader.js, userscript, entrypoint, status page
 npm run e2e         # Immich 3.4 + the loader + stub plugins in Docker (e2e/README.md)
 ```
 
+To try both plugins together, [demo/compose.yml](demo/compose.yml) starts a throwaway Immich with
+the loader, immich-raw (with its culler) and immich-video built from checkouts next to this one,
+and each plugin's example photos and videos (http://localhost:8091).
+
 | Path | What |
 |---|---|
 | `packages/kit` | `@immich-frontend-plugins/kit`: routes, Immich's selectors, selection handoff, manifest checks, the `registerPlugin` runtime |
@@ -88,6 +92,7 @@ npm run e2e         # Immich 3.4 + the loader + stub plugins in Docker (e2e/READ
 | `deploy/host` | The loader image (nginx + the entrypoint) |
 | `deploy/https` | The HTTPS image (Caddy with DuckDNS and Cloudflare) |
 | `e2e` | End-to-end checks |
+| `demo` | A local Immich with both plugins and their example media |
 
 ## License
 
