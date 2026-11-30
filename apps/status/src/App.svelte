@@ -93,9 +93,14 @@
         <p>You're using Immich as an installed app on this device.</p>
       {:else if help.kind === 'needs-https'}
         <p>
-          Browsers offer to install a site as an app only over HTTPS, and this page came over plain HTTP. On a home
-          network the loader's HTTPS container can give Immich a certificate; see
-          <a href="{DOCS}/install-as-app.md#https">Install as an app → HTTPS</a>.
+          This page came over plain HTTP. Browsers offer to install a site as an app only over HTTPS, and some
+          plugin features need it too (for example keeping files in the browser, or saving straight into a
+          folder).
+        </p>
+        <p>
+          On a home network, the loader's HTTPS container gets a free certificate for a name that points at your
+          server, without opening anything to the internet:
+          <a href="https://github.com/LorinMuehlebach/immich-plugins/blob/main/deploy/https/README.md">HTTPS on your home network</a>.
         </p>
       {:else if help.kind === 'prompt'}
         <button onclick={() => void promptInstall()}>Install Immich</button>

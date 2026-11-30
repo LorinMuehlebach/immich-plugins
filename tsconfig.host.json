@@ -1,8 +1,15 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023"],
-    "types": ["node"]
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node"
+    ]
   },
-  "include": ["packages/loader/src/host/**/*.ts"]
+  "include": [
+    "packages/loader/src/host/**/*.ts",
+    "deploy/**/*.ts"
+  ]
 }

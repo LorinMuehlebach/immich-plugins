@@ -28,6 +28,12 @@ generated config runs when the image is built.
   because their own Dockerfiles can't reach the kit until it is on npm. Checks: plugins.json, the
   right button per asset type, both editors open and go back, both plugins' selection buttons in
   order, Make a video, no uncaught page errors. Needs `ffmpeg` for the test video.
+- `npm run e2e -- --https`: also the HTTPS image (deploy/https) in front of the loader on port
+  8443 (`E2E_HTTPS_PORT`). Its real entrypoint is checked with `docker run` (messages, provider
+  choice, both DNS plugins). For the HTTPS checks it runs with Caddy's own test certificate for
+  `immich.test`, since there is no DuckDNS or Cloudflare token here: Immich, the buttons and the
+  WebSocket over HTTPS, `X-Forwarded-Proto: https` reaching the plugins, and the status page over
+  HTTPS and over plain HTTP. CI runs this one.
 - `E2E_PORT`, `E2E_BIND`: where the loader listens (127.0.0.1:8095).
 
 Needs Docker and Playwright's Chromium (`npx playwright-core install chromium-headless-shell`).

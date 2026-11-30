@@ -64,8 +64,8 @@ The app keeps its own login, separate from Safari's: log in once more after open
 Installing needs a certificate the device trusts for the name you open Immich with. The loader's
 HTTPS container (`immich-plugin-loader-https`) gets a free Let's Encrypt certificate for a name in
 your home network. The name can be a free DuckDNS subdomain, or a domain you have at Cloudflare.
-That works without opening any port to the internet. Its guide comes with the container (plan
-phase 5).
+That works without opening any port to the internet:
+[HTTPS on your home network](../deploy/https/README.md).
 
 Already have a reverse proxy with HTTPS in front of Immich? Point it at the loader instead of at
 Immich. It must keep `X-Forwarded-Proto`, WebSockets and large uploads

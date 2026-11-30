@@ -112,6 +112,31 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # Profile "https": the HTTPS image (deploy/https) in front of the loader on E2E_HTTPS_PORT (8443),
+  # with Caddy's own test certificate for immich.test instead of a DNS challenge (no DuckDNS or
+  # Cloudflare token here). Test-only: the image itself offers DNS-01 only (plan decision 6).
+  https:
+    profiles: [https]
+    build: ../deploy/https
+    image: immich-plugin-loader-https:e2e
+    entrypoint: ['sh', '-c', 'printf "%s" "$$E2E_CADDYFILE" > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile']
+    environment:
+      HTTPS_HOST: immich.test
+      UPSTREAM: loader:80
+      E2E_CADDYFILE: |
+        {
+        	skip_install_trust
+        }
+        {$$HTTPS_HOST} {
+        	tls internal
+        	reverse_proxy {$$UPSTREAM}
+        }
+    ports:
+      - '${E2E_BIND:-127.0.0.1}:${E2E_HTTPS_PORT:-8443}:443'
+    depends_on:
+      - loader
+    restart: unless-stopped
+
 volumes:
   library:
   postgres:

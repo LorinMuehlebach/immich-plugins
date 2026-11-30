@@ -5,6 +5,8 @@
 //   npm run e2e -- --real       also the real immich-raw and immich-video, built from their
 //                               branches (IMMICH_RAW_DIR, IMMICH_VIDEO_DIR; default: the
 //                               ../immich-raw-loader and ../immich-video-loader worktrees)
+//   npm run e2e -- --https      also the HTTPS image (deploy/https) in front of the loader, with
+//                               Caddy's test certificate for immich.test (port 8443)
 // Needs Docker and Playwright's Chromium (npx playwright-core install chromium-headless-shell).
 // Results: e2e/out/results.json, screenshots in e2e/out/.
 import { spawnSync } from 'node:child_process';
@@ -21,7 +23,9 @@ const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 8095}`;
 const LOGIN = { email: 'admin@example.com', password: 'immich-plugins-e2e' };
 const args = new Set(process.argv.slice(2));
 const REAL = args.has('--real');
-const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), '--profile', 'late', '--profile', 'real'];
+const HTTPS = args.has('--https');
+// Only the profiles asked for: "real" builds from e2e/out/ctx/, which exists only with --real.
+const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), '--profile', 'late', ...(REAL ? ['--profile', 'real'] : []), ...(HTTPS ? ['--profile', 'https'] : [])];
 const PLUGIN_DIRS = {
   'immich-raw': resolve(process.env.IMMICH_RAW_DIR ?? join(HERE, '../../immich-raw-loader')),
   'immich-video': resolve(process.env.IMMICH_VIDEO_DIR ?? join(HERE, '../../immich-video-loader')),
@@ -162,7 +166,8 @@ async function main() {
     docker('down', '-v', '--remove-orphans');
     if (REAL) snapshotPlugins();
     const real = REAL ? ['immich-raw', 'immich-video', 'loader-real'] : [];
-    docker('up', '-d', '--build', '--wait', 'immich-server', 'loader', 'stub-good', 'stub-throws', 'stub-service', ...real);
+    const https = HTTPS ? ['https'] : [];
+    docker('up', '-d', '--build', '--wait', 'immich-server', 'loader', 'stub-good', 'stub-throws', 'stub-service', ...real, ...https);
   }
   const loaderStarted = Date.now();
   const [a, b] = await seed();
@@ -329,6 +334,77 @@ async function main() {
   return [a, b];
 }
 
+// --- HTTPS (--https) ----------------------------------------------------------------------------
+/** `docker run` of the HTTPS image with `env`; its exit code and output. */
+function runHttpsImage(env, ...cmd) {
+  const envArgs = Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]);
+  const r = spawnSync('docker', ['run', '--rm', ...envArgs, 'immich-plugin-loader-https:e2e', ...cmd], { encoding: 'utf8' });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
+async function httpsChecks([photo]) {
+  const port = process.env.E2E_HTTPS_PORT ?? 8443;
+  const HBASE = `https://immich.test:${port}`;
+  const plainPort = new URL(BASE).port;
+
+  // The real entrypoint: a missing setting stops it with a message; the provider follows the token.
+  const none = runHttpsImage({});
+  check('https image: without settings it stops and says what to set', none.code === 1 && none.out.includes('set DNS_PROVIDER') && none.out.includes('deploy/https/README.md'), none);
+  const which = runHttpsImage({ HTTPS_HOST: 'a.duckdns.org', DUCKDNS_TOKEN: '00000000-0000-0000-0000-000000000000' }, '--which');
+  check('https image: picks DuckDNS from its token', which.code === 0 && which.out.trim() === '/etc/caddy/Caddyfile.duckdns', which);
+  const modules = spawnSync('docker', ['run', '--rm', '--entrypoint', 'caddy', 'immich-plugin-loader-https:e2e', 'list-modules'], { encoding: 'utf8' }).stdout;
+  check('https image: has the DuckDNS and Cloudflare DNS plugins', modules.includes('dns.providers.duckdns') && modules.includes('dns.providers.cloudflare'));
+
+  const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP immich.test 127.0.0.1`] });
+  // Caddy's test certificate isn't trusted by the browser; a real one from Let's Encrypt is.
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1400, height: 900 } });
+  try {
+    // Logged in from the page: Node's own requests (context.request) don't use the browser's
+    // mapping of immich.test to 127.0.0.1.
+    const page = await context.newPage();
+    const login = await until('Immich over HTTPS', async () => {
+      await page.goto(`${HBASE}/api/server/ping`);
+      const status = await page.evaluate(
+        async (body) => (await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).status,
+        LOGIN,
+      );
+      return status === 200 || status === 201;
+    }, 60_000).catch(() => false);
+    check('https: Immich answers through Caddy and the loader', login);
+    let socketFrames = 0;
+    page.on('websocket', (ws) => {
+      if (ws.url().includes('/api/socket.io')) ws.on('framereceived', () => socketFrames++);
+    });
+    const ACTIONS = '[data-testid="asset-viewer-navbar-actions"]';
+    await page.goto(`${HBASE}/photos/${photo}`);
+    await page.locator(ACTIONS).waitFor({ timeout: 60_000 });
+    const buttons = await until('buttons over HTTPS', async () => {
+      const v = await ourButtons(page, ACTIONS);
+      return v.includes('stub-good:first') ? v : null;
+    }, 20_000).catch(() => ourButtons(page, ACTIONS));
+    check('https: plugin buttons in the viewer', buttons.includes('stub-good:first'), buttons);
+    await until('WebSocket over HTTPS', async () => socketFrames > 0, 15_000).catch(() => {});
+    check('https: WebSocket (Immich live updates) works through Caddy', socketFrames > 0, { socketFrames });
+    const proto = await page.evaluate(async () => (await fetch('/stub-good/forwarded-proto')).text());
+    check('https: X-Forwarded-Proto https reaches the containers behind the loader', proto === 'https', proto);
+
+    await page.goto(`${HBASE}/immich-plugins/`);
+    await page.locator('[data-fact="secure"]').waitFor({ timeout: 15_000 });
+    const secure = await page.textContent('[data-fact="secure"]');
+    check('https: the status page says the connection is secure', secure === 'yes', secure);
+    await page.screenshot({ path: join(OUT, 'https-status.png'), fullPage: true });
+
+    // Plain HTTP on a name other than localhost: no secure context, so the page explains HTTPS.
+    await page.goto(`http://immich.test:${plainPort}/immich-plugins/`);
+    await page.locator('[data-help]').waitFor({ timeout: 15_000 });
+    const plain = await page.evaluate(() => ({ secure: document.querySelector('[data-fact="secure"]')?.textContent, help: document.querySelector('[data-help]')?.getAttribute('data-help'), link: document.querySelector('[data-help] a')?.getAttribute('href') }));
+    await page.screenshot({ path: join(OUT, 'http-status.png'), fullPage: true });
+    check('http: the status page explains HTTPS and links to its guide', plain.secure === 'no' && plain.help === 'needs-https' && (plain.link ?? '').includes('deploy/https'), plain);
+  } finally {
+    await browser.close();
+  }
+}
+
 // --- the real plugins (--real) -------------------------------------------------------------------
 async function realPlugins([photo]) {
   const RBASE = `http://127.0.0.1:${process.env.E2E_REAL_PORT ?? 8096}`;
@@ -435,6 +511,7 @@ let failed = false;
 try {
   const ids = await main();
   if (REAL) await realPlugins(ids);
+  if (HTTPS) await httpsChecks(ids);
 } catch (err) {
   failed = true;
   console.error(err);

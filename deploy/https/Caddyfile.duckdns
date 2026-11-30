@@ -1,0 +1,14 @@
+# HTTPS in front of the loader with a Let's Encrypt certificate for a DuckDNS name (README.md).
+# The DNS-01 challenge: Caddy writes a TXT record at DuckDNS and Let's Encrypt reads it, so nothing
+# has to be reachable from the internet. DUCKDNS_TOKEN only sets and clears that TXT record; it
+# never changes the name's address.
+#
+# The loader keeps the X-Forwarded-Proto this sends, so Immich knows the page is HTTPS. Caddy has no
+# upload size limit and passes WebSockets as they are.
+
+{$HTTPS_HOST} {
+	tls {
+		dns duckdns {env.DUCKDNS_TOKEN}
+	}
+	reverse_proxy {$UPSTREAM}
+}

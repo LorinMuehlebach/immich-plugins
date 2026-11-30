@@ -1,0 +1,14 @@
+# HTTPS in front of the loader with a Let's Encrypt certificate for a name in a Cloudflare zone
+# (README.md). The DNS-01 challenge: Caddy writes a TXT record through Cloudflare's API and Let's
+# Encrypt reads it, so nothing has to be reachable from the internet. CLOUDFLARE_API_TOKEN needs
+# Zone → DNS → Edit on that one zone, nothing else.
+#
+# The loader keeps the X-Forwarded-Proto this sends, so Immich knows the page is HTTPS. Caddy has no
+# upload size limit and passes WebSockets as they are.
+
+{$HTTPS_HOST} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	reverse_proxy {$UPSTREAM}
+}
