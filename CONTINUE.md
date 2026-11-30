@@ -19,8 +19,8 @@ Handoff notes for the next session. Trim this file as the open points get done.
   `serviceAvailable(plugin, service)` returning null without a loader, `checkManifest`.
 - The kit package is `private: true` with `.ts` exports: publishing (decision 2) needs a build
   to JS + `.d.ts` first; do that at "Publish kit 0.1" in phase 3 (ask first).
-- Local git repo on `main`. No remote yet (planned: `LorinMuehlebach/immich-plugins`); ask
-  before creating or pushing.
+- GitHub: https://github.com/LorinMuehlebach/immich-plugins (private for now; immich-raw is
+  public, make this one public before publishing the kit). `gh` is installed and logged in.
 
 ## Next
 
