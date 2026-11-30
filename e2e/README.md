@@ -25,7 +25,7 @@ generated config runs when the image is built.
   (port 8096, `E2E_REAL_PORT`). They are built from a `git archive` of each plugin's branch
   (`IMMICH_RAW_DIR`, `IMMICH_VIDEO_DIR`; default `../immich-raw-loader` and
   `../immich-video-loader`) with this checkout's kit, by [plugins/Dockerfile](plugins/Dockerfile),
-  because their own Dockerfiles can't reach the kit until it is on npm. Checks: plugins.json, the
+  so a change to the kit can be tried before it is published. Checks: plugins.json, the
   right button per asset type, both editors open and go back, both plugins' selection buttons in
   order, Make a video, no uncaught page errors. Needs `ffmpeg` for the test video.
 - `npm run e2e -- --https`: also the HTTPS image (deploy/https) in front of the loader on port

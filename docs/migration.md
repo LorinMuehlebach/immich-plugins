@@ -10,15 +10,10 @@ it already does against Immich 3.4.
 
 ## Before you start
 
-1. **Publish kit 0.1** (decision 2 in the plan; ask first). The plugins' Docker builds copy only
-   their own repository, so `file:../immich-plugins/packages/kit` works on this machine but not
-   in their images. npm also can't install a package from a subfolder of a git repository.
-   - The package is `@immich-frontend-plugins/kit` (decided 2026-11-30; needs the
-     `immich-frontend-plugins` npm organisation). `npm run kit:package` builds and checks it
-     (compiled JS + `.d.ts` in `build/kit-package/`); `.github/workflows/kit.yml` publishes it on
-     a `kit-v0.1.0` tag (needs the `NPM_TOKEN` secret).
-   - Both plugin branches already import `@immich-frontend-plugins/kit/...` through the `file:`
-     link; once it is on npm, replace the link with `"^0.1.0"` and run `npm install`.
+1. **Kit 0.1 is on npm** (published 2026-11-30): `@immich-frontend-plugins/kit` 0.1.0, with
+   provenance. Both plugin branches depend on `"^0.1.0"`, and their own Docker images build.
+   `npm run kit:package` builds and checks the package; `.github/workflows/kit.yml` publishes
+   it on a `kit-v<version>` tag.
 2. Make this repository public, and put immich-video on GitHub (`gh` can't find
    `LorinMuehlebach/immich-video` yet), so the plugins' docs can link here.
 3. Pick the button `order`s together, so the two plugins' buttons sit in a sensible order:

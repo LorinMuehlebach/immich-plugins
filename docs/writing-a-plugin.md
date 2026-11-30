@@ -149,5 +149,5 @@ your own sessions. List the backend in `services` so its health shows on the sta
 | `services` | `serviceAvailable` and the `plugins.json` types |
 | `dom` | Immich's selectors (with the versions they were checked against) and `iconButton` |
 
-It isn't on npm yet. Until it is, immich-raw and immich-video link it from a checkout of this
-repository next to theirs (`"@immich-frontend-plugins/kit": "file:../../../immich-plugins/packages/kit"`).
+Install it from npm: `npm install @immich-frontend-plugins/kit` (compiled JavaScript with type
+declarations; any bundler, or TypeScript with `moduleResolution` `bundler` or `nodenext`).

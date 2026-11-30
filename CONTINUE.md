@@ -6,7 +6,7 @@ Handoff notes for the next session. Trim this file as the open points get done.
 
 All six phases of `docs/plan.md` are built; what is left needs a decision, a device or a push.
 
-- **Here** (`main`, local commits, pushed up to phase 1 only): the kit, `loader.js`, the
+- **Here** (`main`, pushed; repository public): the kit, `loader.js`, the
   loader image, the status page and menu entry, the manifest shortcuts and iOS tags, the HTTPS
   image, CI workflows, docs (installation, HTTPS, install as an app, writing a plugin, migration).
 - **Checks:** `npm test` (151), `npm run check`, `npm run build`, `npm run kit:package`; `npm run e2e -- --https`
@@ -15,24 +15,29 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   - immich-video in `/projects/immich-video-loader` (from `main`);
   - immich-raw in `/projects/immich-raw-loader` (from `feature/cull-review`, so it merges after
     that branch); its HTTPS guide points loader users here.
-  - Both link the kit with `file:../../../immich-plugins/packages/kit` until kit 0.1 is on npm;
-    their own Docker images can't build until then (`--real` builds them from snapshots).
+  - Both depend on `@immich-frontend-plugins/kit` `^0.1.0` from npm; their own Docker images
+    build (checked 2026-11-30: each serves its `plugin.json`). `--real` still builds them from
+    snapshots with this checkout's kit, so kit changes can be tried before publishing.
   - The users' own working trees (`/projects/immich-raw`, `/projects/immich-video`) had
     uncommitted work and were not touched.
 - **HTTPS image** (`deploy/https`): Caddy 2.11.9 with duckdns v0.5.0 and cloudflare v0.2.4. The
   entrypoint picks the provider and checks the settings. Getting a real certificate isn't tested
   (no DuckDNS or Cloudflare token here); the e2e runs the image with Caddy's test certificate.
-- **CI** (`.github/workflows/`): `ci.yml` (checks; e2e with `--https`) on pull requests and main;
-  `images.yml` publishes both images on a `v*` tag. Neither has run on GitHub yet.
+- **Kit on npm:** `@immich-frontend-plugins/kit` 0.1.0, published 2026-11-30 by `kit.yml` from
+  the tag `kit-v0.1.0`, with provenance. npm account `framewright`, organisation
+  `immich-frontend-plugins`; the workflow publishes with the `NPM_TOKEN` secret (a granular
+  token with an expiry).
+- **CI** (`.github/workflows/`): `ci.yml` (checks; e2e with `--https`) passes on GitHub.
+  `images.yml` publishes both images on a `v*` tag; it hasn't run yet.
 
 ## Next (each needs the user)
 
-1. **Push** this repo's `main` (phases 2–6) and see CI run. Ask first.
-2. **Publish kit 0.1** as `@immich-frontend-plugins/kit` (name decided). Ready: `npm run
-   kit:package` builds and checks the package; `.github/workflows/kit.yml` publishes it on a
-   `kit-v0.1.0` tag. Needs from the user: the npm organisation `immich-frontend-plugins`, the
-   `NPM_TOKEN` secret, this repo public (for `--provenance`), and the go-ahead. Then swap the
-   plugins' `file:` links for `^0.1.0` and check their own Dockerfiles build.
+1. **Trusted publishing for the kit** (optional): on npmjs.com the package's Settings → Trusted
+   Publisher → GitHub Actions (`LorinMuehlebach` / `immich-plugins` / `kit.yml`), then drop
+   `NODE_AUTH_TOKEN` from `kit.yml` and delete the `NPM_TOKEN` secret and the npm token. Until
+   then, renew the token before it expires for the next kit release.
+2. **Releasing the kit:** bump `packages/kit/package.json`, push the tag `kit-v<version>` (ask
+   first).
 3. **Tag v0.1.0** to publish the images (ask first).
 4. **Devices** (needs HTTPS): Android Chrome, iOS Safari, desktop Chrome/Edge: install, plugin
    page inside the app, back, shortcuts (not on iOS). Correct the install steps on the status
@@ -56,5 +61,5 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   8096 (`--real`) and 8443 (`--https`).
 - Playwright's `context.request` resolves names in Node, not with the browser's
   `--host-resolver-rules`: log in from the page for made-up hosts (`immich.test`).
-- GitHub: https://github.com/LorinMuehlebach/immich-plugins (private; make it public before
-  publishing the kit). `gh` is installed and logged in. No image is published yet.
+- GitHub: https://github.com/LorinMuehlebach/immich-plugins (public). `gh` is installed and
+  logged in. No image is published yet.

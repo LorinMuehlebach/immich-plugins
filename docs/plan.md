@@ -148,9 +148,8 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
 Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by step:
 [migration.md](migration.md).
 
-- [ ] Publish kit 0.1 (ask first, decision 2). Until then (decided 2026-11-30) both plugins link
-      the kit with `file:../../../immich-plugins/packages/kit`; their own Docker images can't
-      build until it is published.
+- [x] Publish kit 0.1 (decision 2): `@immich-frontend-plugins/kit` 0.1.0 on npm (2026-11-30,
+      with provenance); both plugins depend on `^0.1.0` and their own images build.
 - [x] immich-video (branch `feature/plugin-loader`, worktree `/projects/immich-video-loader`): depend on the kit, delete `packages/kit`, rewrite `packages/inject/src/main.ts`
       as a `registerPlugin` call, `plugin.json` with `apiVersion`, replace its
       `docs/plugin-contract.md` with a link here.
