@@ -15,7 +15,8 @@
 
 immich.example.com {
   # The loader's own files, and one handle per plugin in PLUGINS.
-  @plugins path /immich-plugins/* /immich-raw/* /immich-video/*
+  # /manifest.json: Immich's manifest with the plugins' shortcuts (installing Immich as an app).
+  @plugins path /immich-plugins/* /immich-raw/* /immich-video/* /manifest.json
   handle @plugins {
     reverse_proxy immich-plugin-loader:80
   }
@@ -25,7 +26,7 @@ immich.example.com {
     @pages not path /_app/* /api/*
     request_header @pages -Accept-Encoding
     replace @pages {
-      "</head>" "<script defer src=\"/immich-plugins/loader.js\"></script></head>"
+      "</head>" "<script defer src=\"/immich-plugins/loader.js\"></script><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\"><meta name=\"apple-mobile-web-app-title\" content=\"Immich\"></head>"
     }
     reverse_proxy immich-server:2283
   }

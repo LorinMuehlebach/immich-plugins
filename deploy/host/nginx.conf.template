@@ -54,6 +54,13 @@ server {
     add_header X-Content-Type-Options nosniff always;
   }
 
+  # The status page's hashed build output: cache for a year.
+  location ^~ /immich-plugins/assets/ {
+    alias /usr/share/immich-plugins/assets/;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header X-Content-Type-Options nosniff always;
+  }
+
   # loader.js, immich-plugins.user.js, the status page: always revalidate.
   location ^~ /immich-plugins/ {
     alias /usr/share/immich-plugins/;
@@ -64,13 +71,31 @@ server {
 
   include /etc/nginx/immich-plugins-locations.conf;
 
+  # Immich's web app manifest with the plugins' shortcuts added (the entrypoint writes it every
+  # 60 s from Immich's own); Immich's own until the first check is done.
+  location = /manifest.json {
+    root /var/lib/immich-plugins;
+    types { }
+    default_type application/manifest+json;
+    add_header Cache-Control "no-cache" always;
+    try_files /manifest.json @immich;
+  }
+
+  location @immich {
+    proxy_pass $immich;
+    include /etc/nginx/immich-plugins-proxy.conf;
+  }
+
   # Immich, with the settings Immich's reverse-proxy guide uses.
   location / {
     proxy_pass $immich;
     include /etc/nginx/immich-plugins-proxy.conf;
 
     proxy_set_header Accept-Encoding $immich_accept_encoding;
-    sub_filter '</head>' '<script defer src="/immich-plugins/loader.js"></script></head>';
+    # loader.js, and the tags iOS reads when Immich is added to the Home Screen that Immich 3.4
+    # doesn't send (it has the apple-touch-icon): open without Safari's bars, keep the status bar
+    # readable (Immich doesn't pad its pages for a translucent one), the name under the icon.
+    sub_filter '</head>' '<script defer src="/immich-plugins/loader.js"></script><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Immich"></head>';
     sub_filter_once on;
   }
 }

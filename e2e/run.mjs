@@ -193,6 +193,18 @@ async function main() {
   const redirect = await fetch(`${BASE}/stub-good`, { redirect: 'manual' });
   check('/stub-good redirects to /stub-good/', redirect.status === 301 && redirect.headers.get('location') === '/stub-good/', redirect.status);
 
+  // --- installing as an app ----------------------------------------------------------------------
+  check('Immich pages get the iOS Home Screen tags', html.includes('<meta name="apple-mobile-web-app-capable" content="yes">') && html.includes('apple-mobile-web-app-title'));
+  const manifest = await until("the manifest with the plugins' shortcuts", async () => {
+    const r = await fetch(`${BASE}/manifest.json`);
+    const m = await r.json();
+    return m.shortcuts?.some((x) => x.url?.startsWith('/stub-good/')) ? { m, type: r.headers.get('content-type') } : null;
+  }, 30_000).catch(() => null);
+  const shortcuts = manifest?.m.shortcuts?.map((x) => x.url) ?? [];
+  check("manifest: Immich's shortcuts, then the plugins'", JSON.stringify(shortcuts) === JSON.stringify(['/photos', '/albums', '/map', '/stub-good/?from=shortcut']), shortcuts);
+  check('manifest: everything else as Immich sends it', manifest?.m.name === 'Immich' && manifest.m.start_url === '/' && manifest.m.display === 'standalone' && manifest.m.icons?.length === 2 && !('scope' in manifest.m), manifest?.m);
+  check('manifest: served as application/manifest+json', (manifest?.type ?? '').startsWith('application/manifest+json'), manifest?.type);
+
   // --- the browser -----------------------------------------------------------------------------
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -261,6 +273,36 @@ async function main() {
     await page.waitForTimeout(2000);
     check('no plugin buttons in the trash', (await page.$$('[data-immich-plugin]')).length === 0);
 
+    // "Plugins" in Immich's account menu leads to the status page.
+    await page.goto(`${BASE}/photos`);
+    await page.locator(`button[title*="${LOGIN.email}"]`).click();
+    const menuEntry = page.locator('#account-info-panel [data-immich-plugins-menu]');
+    const inMenu = await menuEntry.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    check('the account menu has Plugins', inMenu && (await menuEntry.textContent())?.trim() === 'Plugins');
+    await page.screenshot({ path: join(OUT, 'account-menu.png') });
+    if (inMenu) {
+      await menuEntry.click();
+      await page.waitForURL('**/immich-plugins/', { timeout: 15_000 }).catch(() => {});
+    } else {
+      await page.goto(`${BASE}/immich-plugins/`);
+    }
+    // The status page.
+    const statusErrors = [];
+    page.on('pageerror', (e) => statusErrors.push(e.message));
+    await page.locator('[data-plugin="stub-good"]').waitFor({ timeout: 15_000 }).catch(() => {});
+    const status = await page.evaluate(() => ({
+      url: location.pathname,
+      plugins: Object.fromEntries([...document.querySelectorAll('[data-plugin]')].map((el) => [el.getAttribute('data-plugin'), el.className.split(' ').find((c) => ['ok', 'warn', 'error'].includes(c))])),
+      secure: document.querySelector('[data-fact="secure"]')?.textContent,
+      installed: document.querySelector('[data-fact="installed"]')?.textContent,
+      help: document.querySelector('[data-help]')?.getAttribute('data-help'),
+    }));
+    await page.screenshot({ path: join(OUT, 'status-page.png'), fullPage: true });
+    check('status page: reached from the menu', status.url === '/immich-plugins/', status.url);
+    check('status page: each plugin with its health', status.plugins['stub-good'] === 'ok' && status.plugins['stub-service'] === 'warn' && status.plugins['stub-late'] === 'error' && status.plugins.api === 'error', status.plugins);
+    check('status page: secure context yes, not installed, install help shown', status.secure === 'yes' && status.installed === 'no' && ['prompt', 'steps'].includes(status.help), status);
+    check('status page: no uncaught errors', statusErrors.length === 0, statusErrors);
+
     // A plugin started after the loader shows up within 70 s.
     docker('up', '-d', 'stub-late');
     const lateStart = Date.now();
@@ -308,6 +350,11 @@ async function realPlugins([photo]) {
   check('real: immich-raw ok, tested with this Immich', raw?.status === 'ok' && raw.immichUntested === false, raw);
   check('real: immich-raw lists the culler as an optional service (not running here)', raw?.services?.[0]?.name === 'culler' && raw.services[0].optional && !raw.services[0].ok, raw?.services);
   check('real: immich-video ok', vid?.status === 'ok' && vid.immichUntested === false, vid);
+  const realManifest = await until('the real plugins in the manifest', async () => {
+    const m = await (await fetch(`${RBASE}/manifest.json`)).json();
+    return m.shortcuts?.length === 5 ? m : null;
+  }, 30_000).catch(async () => (await fetch(`${RBASE}/manifest.json`)).json());
+  check('real: the manifest lists RAW editor and Video editor', JSON.stringify(realManifest.shortcuts?.slice(3)) === JSON.stringify([{ name: 'RAW editor', url: '/immich-raw/' }, { name: 'Video editor', url: '/immich-video/' }]), realManifest.shortcuts);
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });

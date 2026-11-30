@@ -119,8 +119,16 @@ export interface Runtime {
   stop(): void;
 }
 
+export interface RuntimeOptions {
+  /**
+   * Called on every update (batched per frame, after the buttons), for the loader's own page
+   * additions such as its menu entry. Not part of the plugin API.
+   */
+  onUpdate?: () => void;
+}
+
 /** A runtime with its hooks installed. Most code wants `startRuntime` instead. */
-export function createRuntime(origin = 'loader'): Runtime {
+export function createRuntime(origin = 'loader', options: RuntimeOptions = {}): Runtime {
   const viewer: Registered<ViewerButton>[] = [];
   const selection: Registered<SelectionButton>[] = [];
   const plugins = new Set<string>();
@@ -272,6 +280,11 @@ export function createRuntime(origin = 'loader'): Runtime {
     } catch (err) {
       console.error(`${LOG} selection update`, err);
     }
+    try {
+      options.onUpdate?.();
+    } catch (err) {
+      console.error(`${LOG} update hook`, err);
+    }
   }
 
   let scheduled = false;
@@ -388,11 +401,12 @@ export function createRuntime(origin = 'loader'): Runtime {
 
 /**
  * The page's runtime: the one already there (from loader.js or another plugin), or a new one.
- * `origin` names who starts it ("loader", or a plugin name in standalone mode).
+ * `origin` names who starts it ("loader", or a plugin name in standalone mode). `options` only
+ * apply to a new runtime.
  */
-export function startRuntime(origin = 'loader'): PluginLoader {
+export function startRuntime(origin = 'loader', options: RuntimeOptions = {}): PluginLoader {
   if (window.__immichPluginLoader) return window.__immichPluginLoader;
-  const { loader } = createRuntime(origin);
+  const { loader } = createRuntime(origin, options);
   window.__immichPluginLoader = loader;
   return loader;
 }

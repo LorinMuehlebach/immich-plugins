@@ -330,6 +330,28 @@ describe('selection buttons', () => {
   });
 });
 
+describe('onUpdate', () => {
+  it("runs the loader's hook on every update, and survives it throwing", async () => {
+    rt.stop();
+    delete window.__immichPluginLoader;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let calls = 0;
+    rt = createRuntime('loader', {
+      onUpdate: () => {
+        calls++;
+        if (calls === 1) throw new Error('once');
+      },
+    });
+    rt.loader.registerPlugin(plugin('p', { viewerButtons: [viewerButton('a')] }));
+    document.body.innerHTML = viewerNavBar();
+    go(`/photos/${A}`);
+    await settle();
+    expect(calls).toBeGreaterThan(1);
+    expect(error).toHaveBeenCalledWith('[immich-plugins] update hook', expect.any(Error));
+    expect(ours()).toEqual(['p:a']);
+  });
+});
+
 describe('registerPlugin', () => {
   it('refuses an unknown apiVersion, a bad name and a second registration of a name', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

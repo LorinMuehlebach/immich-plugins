@@ -13,7 +13,9 @@ stub plugins ([compose.yml](compose.yml)), seeds it, checks it in headless Chrom
 | `api=http://bad:80` | A bad `PLUGINS` entry: `invalid` in plugins.json, without its address. |
 
 It also checks that Immich's pages get `loader.js` once, that a 100 MB upload and Immich's
-WebSocket work through the loader, and that the trash gets no buttons. `nginx -t` on the
+WebSocket work through the loader, and that the trash gets no buttons. For installing as an app:
+`/manifest.json` has Immich's shortcuts plus the plugins', Immich's pages get the iOS tags,
+**Plugins** in the account menu leads to the status page, and the status page shows each plugin. `nginx -t` on the
 generated config runs when the image is built.
 
 - `npm run e2e -- --keep`: leave the stack running (http://127.0.0.1:8095,

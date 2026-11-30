@@ -3,6 +3,7 @@
 // wrapper for all plugins) and adds each working plugin's inject.js, which calls registerPlugin.
 import { injectUrl } from '@immich-plugins/kit/manifest';
 import { startRuntime } from '@immich-plugins/kit/runtime';
+import { updateMenuLink } from './menu.ts';
 import { PLUGINS_JSON_URL, type PluginsFile } from '@immich-plugins/kit/services';
 
 const LOG = '[immich-plugins]';
@@ -34,7 +35,7 @@ export function addScripts(scripts: { name: string; src: string }[]): void {
 }
 
 export async function load(fetchImpl: typeof fetch = fetch): Promise<void> {
-  startRuntime('loader');
+  startRuntime('loader', { onUpdate: updateMenuLink });
   let file: PluginsFile | null = null;
   try {
     const res = await fetchImpl(PLUGINS_JSON_URL, { credentials: 'same-origin', cache: 'no-cache' });

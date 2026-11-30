@@ -168,23 +168,28 @@ Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by s
 
 ## Phase 4: installing as an app (PWA)
 
-- [ ] Find Immich 3.4's manifest (path, `scope`, `start_url`, icons) and its iOS meta tags.
-- [ ] The loader rewrites the manifest response: add `shortcuts` from plugins' `shortcut`
+- [x] Find Immich 3.4's manifest (path, `scope`, `start_url`, icons) and its iOS meta tags.
+      Found: `/manifest.json` (static, linked from `routes/+layout.svelte`), no `scope` (so `/`),
+      `start_url: /`, `display: standalone`, two maskable icons, its own shortcuts (Photos,
+      Albums, Map); `app.html` has `apple-touch-icon` but none of the `apple-mobile-web-app-*` tags.
+- [x] The loader rewrites the manifest response: add `shortcuts` from plugins' `shortcut`
       fields; leave everything else as Immich sends it. Plugin paths are inside `scope: /`, so
-      plugin pages stay in the app window — check this.
-- [ ] Inject the iOS tags Immich lacks (`apple-mobile-web-app-capable`, `apple-touch-icon`,
+      plugin pages stay in the app window — check this. (Done by the entrypoint every 60 s into a
+      file nginx serves; the scope follows from the manifest, the in-app check is by hand below.)
+- [x] Inject the iOS tags Immich lacks (`apple-mobile-web-app-capable`, `apple-touch-icon`,
       `apple-mobile-web-app-status-bar-style`) with the same `sub_filter` that adds
       `loader.js`.
-- [ ] `apps/status` at `/immich-plugins/`: secure context yes/no, running as the installed app
+- [x] `apps/status` at `/immich-plugins/`: secure context yes/no, running as the installed app
       yes/no, each plugin (version, status, Immich-version warning, services), and install help
       for the detected platform: an Install button from `beforeinstallprompt` in Chrome/Edge,
       step-by-step for iOS Safari and Android. A link to it in Immich's user menu (a kit
       selector, with versions).
-- [ ] No service worker of ours over Immich's pages.
-- [ ] Docs: `docs/install-as-app.md` (from immich-raw's `docs/mobile.md` "In Immich's app",
+- [x] No service worker of ours over Immich's pages.
+- [x] Docs: `docs/install-as-app.md` (from immich-raw's `docs/mobile.md` "In Immich's app",
       written for all plugins).
 - [ ] Check by hand: Android Chrome, iOS Safari (Add to Home Screen), desktop Chrome/Edge;
-      plugin page opens inside the app, back returns to Immich, shortcut works.
+      plugin page opens inside the app, back returns to Immich, shortcut works. (Needs HTTPS on
+      the devices, so after phase 5, or on an existing HTTPS setup.)
 
 ## Phase 5: HTTPS
 

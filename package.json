@@ -15,16 +15,20 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.host.json --noEmit && node scripts/check-kit-imports.mjs",
+    "check": "svelte-check --tsconfig apps/status/tsconfig.json --fail-on-warnings && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.host.json --noEmit && node scripts/check-kit-imports.mjs",
     "e2e": "node e2e/run.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@tsconfig/svelte": "5.0.8",
     "@types/node": "^22.20.7",
     "happy-dom": "21.0.4",
     "playwright-core": "^1.65.0",
+    "svelte": "5.57.3",
+    "svelte-check": "4.7.8",
     "typescript": "6.0.3",
     "vite": "8.3.7",
     "vitest": "5.1.0"

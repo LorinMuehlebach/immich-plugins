@@ -55,3 +55,22 @@ export const selectionControlBar = (count: number) => `
 /** A thumbnail in the timeline. */
 export const thumbnail = (id: string, selected: boolean) =>
   `<div data-thumbnail-focus-container data-asset="${id}" data-selected="${selected}" tabindex="0"><img alt=""></div>`;
+
+/** The account menu (AccountInfoPanel.svelte) with @immich/ui Buttons as links; `admin` adds Administration. */
+export const accountPanel = (admin: boolean) => {
+  const link = (href: string, label: string) =>
+    `<a href="${href}" class="rounded-full border px-4 py-2 text-sm hover:bg-immich-primary/10"><div class="flex place-content-center place-items-center gap-2 px-2 text-center">${icon('M1,1H2V2H1Z').replace('width="60%" height="60%"', 'width="18" height="18"')}
+          ${label}
+        </div></a>`;
+  return `
+<div id="account-info-panel" class="absolute inset-e-6 top-19 z-1 rounded-3xl bg-gray-200">
+  <div class="mx-4 mt-4 flex flex-col items-center justify-center gap-4 rounded-t-3xl bg-white p-4">
+    <div><p class="text-center text-lg font-medium text-primary">Admin</p><p class="text-sm">admin@example.com</p></div>
+    <div class="flex flex-col gap-1">
+      ${link('/user-settings', 'Account Settings')}
+      ${admin ? link('/admin/system-settings', 'Administration') : ''}
+    </div>
+  </div>
+  <div class="mb-4 flex flex-col"><a href="/auth/logout">Sign Out</a></div>
+</div>`;
+};

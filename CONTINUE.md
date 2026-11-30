@@ -43,16 +43,30 @@ Handoff notes for the next session. Trim this file as the open points get done.
   - The users' own working trees (`/projects/immich-raw` on `feature/cull-review`,
     `/projects/immich-video` on `main`) had uncommitted work and were not touched.
 
+- **Phase 4 (installing as an app)** done except the checks by hand on devices:
+  - the entrypoint writes Immich's `/manifest.json` plus each `ok` plugin's `shortcut`
+    (`packages/loader/src/host/manifest.ts`) every 60 s; nginx serves it (Immich's own until then);
+  - the `sub_filter` adds the `apple-mobile-web-app-*` / `mobile-web-app-capable` tags (status bar
+    `default`: Immich doesn't pad for a translucent one);
+  - `apps/status` (Svelte 5) at `/immich-plugins/` replaces the placeholder: plugins with health,
+    secure context, installed yes/no, install help per platform (`beforeinstallprompt` button);
+  - **Plugins** in Immich's account menu (`packages/loader/src/menu.ts`, selectors in kit
+    `dom.ts`, Immich 3.4.0), through the runtime's `onUpdate` hook (no second observer);
+  - `docs/install-as-app.md`; the proxy snippets route `/manifest.json` and add the tags too.
+  - e2e: 47/47 with `--real` (manifest, tags, menu entry, status page).
+
 ## Next
 
-1. Publish kit 0.1 (ask first): build to JS + `.d.ts`, drop `private`, choose the npm name
+1. Check by hand (needs HTTPS on the device): Android Chrome, iOS Safari, desktop Chrome/Edge —
+   install, plugin page opens inside the app, back returns, shortcuts (not on iOS).
+2. Publish kit 0.1 (ask first): build to JS + `.d.ts`, drop `private`, choose the npm name
    (`@immich-plugins` org or `@lorinmuehlebach/immich-plugins-kit` with an alias); then swap
    the plugins' `file:` links for `^0.1.0` and check their own Dockerfiles build.
-2. Standalone mode with the real images (each container alone on `2283:80`): check the
+3. Standalone mode with the real images (each container alone on `2283:80`): check the
    bundled runtime shows their buttons; add it to `--real`.
-3. immich-raw: `viewport-fit=cover` + safe-area insets on its pages (with phase 4).
-4. Push the plugin branches / open PRs when the user asks (immich-video isn't on GitHub yet).
-5. Phase 4 (PWA) in `docs/plan.md`.
+4. immich-raw: `viewport-fit=cover` + safe-area insets on its pages (with phase 4).
+5. Push the plugin branches / open PRs when the user asks (immich-video isn't on GitHub yet).
+6. Phase 5 (HTTPS) in `docs/plan.md`.
 
 ## Things to know
 

@@ -15,7 +15,7 @@ ENV IMMICH_URL=http://immich-server:2283 \
     PLUGINS=""
 COPY deploy/host/nginx.conf.template /etc/immich-plugins/nginx.conf.template
 COPY deploy/host/proxy.conf /etc/nginx/immich-plugins-proxy.conf
-COPY deploy/host/status/ /usr/share/immich-plugins/
+COPY --from=build /src/apps/status/dist/ /usr/share/immich-plugins/
 COPY --from=build /src/packages/loader/dist/loader.js /src/packages/loader/dist/immich-plugins.user.js /usr/share/immich-plugins/
 COPY --from=build /src/packages/loader/dist/entrypoint.mjs /opt/immich-plugins/entrypoint.mjs
 # The generated config must pass `nginx -t` (with an example plugin).

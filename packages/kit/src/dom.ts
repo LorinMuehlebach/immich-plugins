@@ -19,6 +19,12 @@ export const SELECTION_ACTIONS_SELECTOR = '.ms-auto';
 /** A selected thumbnail on screen; `data-asset` holds its id. */
 export const SELECTED_THUMB_SELECTOR = '[data-thumbnail-focus-container][data-selected="true"][data-asset]';
 
+// Immich v3.4.0: web/src/lib/components/shared-components/navigation-bar/AccountInfoPanel.svelte
+/** The account menu (opened from the avatar at the top right). */
+export const ACCOUNT_PANEL_SELECTOR = '#account-info-panel';
+/** Its "Account settings" button, a link styled like the loader's own menu entry should be. */
+export const ACCOUNT_SETTINGS_LINK_SELECTOR = '#account-info-panel a[href="/user-settings"]';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** A round icon button styled like `ref` (one of Immich's own); `iconPath` is a 24×24 SVG path. */

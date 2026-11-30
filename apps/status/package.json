@@ -1,0 +1,15 @@
+{
+  "name": "@immich-plugins/status",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "The loader's status and install-help page at /immich-plugins/.",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@immich-plugins/kit": "*"
+  }
+}

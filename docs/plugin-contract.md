@@ -180,5 +180,6 @@ this rule; kept). Metadata values must be JSON objects.
 |---|---|
 | `/immich-plugins/loader.js` | The one script added to Immich's pages. |
 | `/immich-plugins/plugins.json` | The installed plugins: manifest, status (`ok`, `unreachable`, `invalid`), services' health, version warnings. |
-| `/immich-plugins/` | The status and install-help page. |
+| `/immich-plugins/` | The status and install-help page (also **Plugins** in Immich's account menu). |
+| `/manifest.json` | Immich's web app manifest with each `ok` plugin's `shortcut` added after Immich's own shortcuts. Everything else is as Immich sends it. |
 | `/immich-plugins/immich-plugins.user.js` | The userscript, for proxies that can't edit Immich's HTML. |

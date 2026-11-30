@@ -1,11 +1,13 @@
 // The immich-plugin-loader container's entrypoint: writes nginx's config from IMMICH_URL and
 // PLUGINS, starts nginx, and rewrites /immich-plugins/plugins.json every 60 s.
 //   node entrypoint.mjs           run (PID 1 in the container)
+// Also writes Immich's manifest with the plugins' shortcuts (see manifest.ts).
 //   node entrypoint.mjs --check   write the config and run `nginx -t`
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { readSettings, renderPluginLocations, renderServer } from './config.ts';
+import { immichManifest, withPluginShortcuts } from './manifest.ts';
 import { changes, checkAll } from './status.ts';
 import type { PluginsFile } from '@immich-plugins/kit/services';
 
@@ -14,6 +16,8 @@ const TEMPLATE = env.LOADER_TEMPLATE ?? '/etc/immich-plugins/nginx.conf.template
 const SERVER_CONF = env.LOADER_SERVER_CONF ?? '/etc/nginx/conf.d/default.conf';
 const PLUGINS_CONF = env.LOADER_PLUGINS_CONF ?? '/etc/nginx/immich-plugins-locations.conf';
 const PLUGINS_JSON = env.LOADER_PLUGINS_JSON ?? '/var/lib/immich-plugins/plugins.json';
+// Immich's /manifest.json with the plugins' shortcuts; nginx serves Immich's own until it exists.
+const MANIFEST_JSON = env.LOADER_MANIFEST_JSON ?? '/var/lib/immich-plugins/manifest.json';
 const INTERVAL_MS = Number(env.LOADER_CHECK_INTERVAL ?? 60) * 1000;
 
 const log = (msg: string) => console.log(`[immich-plugins] ${msg}`);
@@ -56,6 +60,9 @@ async function check(): Promise<void> {
     if (file.immichVersion !== last?.immichVersion) log(`Immich version: ${file.immichVersion ?? 'not answering'}`);
     for (const line of changes(last, file)) log(line);
     last = file;
+    // Kept as it was when Immich doesn't answer.
+    const manifest = withPluginShortcuts(await immichManifest(fetch, settings.immichUrl), file.plugins);
+    if (manifest) writeAtomic(MANIFEST_JSON, JSON.stringify(manifest, null, 2));
   } catch (err) {
     log(`check failed: ${String(err)}`);
   }
