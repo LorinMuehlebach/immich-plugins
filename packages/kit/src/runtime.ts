@@ -35,7 +35,7 @@ export interface ClickContext extends SelectionContext {
 }
 
 interface ButtonBase {
-  /** `^[a-z0-9][a-z0-9-]{0,62}$`, unique within the plugin. */
+  /** `^[a-z0-9][a-z0-9-]{0,62}$`, unique among all the plugin's buttons (viewer and selection). */
   id: string;
   /** Accessible name. */
   label: string;

@@ -14,7 +14,8 @@ holds what they share:
 - **installing Immich as an app** on phones and computers, with the plugins inside it;
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
-**Status:** the kit (`packages/kit`) is built and tested; the loader container is next. See [docs/plan.md](docs/plan.md) and
+**Status:** the kit and the loader container are built and pass the end-to-end checks against
+Immich 3.4 ([e2e/](e2e/)). No published image yet; the plugins move onto it next. See [docs/plan.md](docs/plan.md) and
 [docs/plugin-contract.md](docs/plugin-contract.md).
 
 ## How installing a plugin will work
@@ -30,7 +31,9 @@ list:
       PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
 ```
 
-Then `docker compose up -d`. The plugins' buttons appear in Immich after a reload, and
+Then `docker compose up -d`. A full example is in
+[deploy/compose.example.yml](deploy/compose.example.yml); for your own reverse proxy see
+[deploy/snippets/](deploy/snippets/). The plugins' buttons appear in Immich after a reload, and
 `/immich-plugins/` shows whether each plugin is running.
 
 ## License

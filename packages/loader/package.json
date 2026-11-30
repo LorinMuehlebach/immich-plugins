@@ -1,0 +1,14 @@
+{
+  "name": "@immich-plugins/loader",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "loader.js (added to Immich's pages), the userscript, and the host container's entrypoint.",
+  "scripts": {
+    "build": "vite build && vite build --mode userscript && vite build --mode host"
+  },
+  "dependencies": {
+    "@immich-plugins/kit": "*"
+  }
+}

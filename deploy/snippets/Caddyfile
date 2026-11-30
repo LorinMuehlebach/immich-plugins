@@ -1,0 +1,32 @@
+# Caddy, when Immich's traffic should not pass through the loader. Not tested yet.
+#
+# Adding the loader's script needs the replace-response plugin, which is not in the standard
+# Caddy build:
+#   xcaddy build --with github.com/caddyserver/replace-response
+# Without it, keep only the loader and plugin handles and install the userscript instead
+# (/immich-plugins/immich-plugins.user.js; see README.md).
+#
+# Simplest alternative: `reverse_proxy immich-plugin-loader:80` for the whole site (Caddy keeps
+# X-Forwarded-Proto, WebSockets and large uploads by default).
+
+{
+  order replace after encode
+}
+
+immich.example.com {
+  # The loader's own files, and one handle per plugin in PLUGINS.
+  @plugins path /immich-plugins/* /immich-raw/* /immich-video/*
+  handle @plugins {
+    reverse_proxy immich-plugin-loader:80
+  }
+
+  handle {
+    # Immich's HTML pages are fetched uncompressed so the script tag can be inserted.
+    @pages not path /_app/* /api/*
+    request_header @pages -Accept-Encoding
+    replace @pages {
+      "</head>" "<script defer src=\"/immich-plugins/loader.js\"></script></head>"
+    }
+    reverse_proxy immich-server:2283
+  }
+}

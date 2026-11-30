@@ -1,0 +1,78 @@
+# End-to-end stack: a throwaway Immich 3.4 behind the loader (built from this checkout) with stub
+# plugins. Not for real photos. Run it with `npm run e2e` (e2e/run.mjs), which starts, seeds,
+# checks and removes it. By hand:
+#   docker compose -f e2e/compose.yml up -d --build --wait
+#   docker compose -f e2e/compose.yml --profile late up -d stub-late
+#   docker compose -f e2e/compose.yml --profile late down -v
+# Open http://127.0.0.1:8095 (E2E_PORT) and log in as admin@example.com / immich-plugins-e2e.
+#
+# Immich's images and digests are the same as immich-raw's e2e/docker-compose.immich.yml
+# (Immich v3.4.0's official compose file). Machine learning is left out.
+name: immich-plugins-e2e
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v3.4.0
+    volumes:
+      - library:/data
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: unless-stopped
+
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+
+  loader:
+    build:
+      context: ..
+      dockerfile: deploy/host/Dockerfile
+    image: immich-plugin-loader:e2e
+    ports:
+      - '${E2E_BIND:-127.0.0.1}:${E2E_PORT:-8095}:80'
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      # api=…: a bad entry, which must show as invalid without stopping the rest.
+      PLUGINS: stub-good=http://stub-good:80,stub-throws=http://stub-throws:80,stub-service=http://stub-service:80,stub-late=http://stub-late:80,api=http://bad:80
+    depends_on:
+      immich-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  stub-good: &stub
+    build: stubs
+    image: immich-plugins-stubs:e2e
+    restart: unless-stopped
+  stub-throws: *stub
+  stub-service: *stub
+  # Started by the test after the loader, to see it picked up without a restart.
+  stub-late:
+    <<: *stub
+    profiles: [late]
+
+volumes:
+  library:
+  postgres:

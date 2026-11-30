@@ -62,7 +62,7 @@ packages/kit/          @immich-plugins/kit
                        and bundled into plugins for standalone mode
   src/services.ts      serviceAvailable(name)
 packages/loader/       builds loader.js (IIFE) from kit/runtime + plugins.json fetch,
-                       and immich-plugins.user.js
+                       immich-plugins.user.js, and the container's entrypoint.mjs (src/host/)
 apps/status/           /immich-plugins/: status and install help
 deploy/host/           Dockerfile, nginx.conf.template, entrypoint (PLUGINS → nginx + plugins.json)
 deploy/https/          Caddy with DuckDNS + Cloudflare, Caddyfile per provider, README
@@ -106,16 +106,18 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
 
 ## Phase 2: the host container and loader.js
 
-- [ ] `packages/loader`: Vite library build of `loader.js` (IIFE): fetch
+- [x] `packages/loader`: Vite library build of `loader.js` (IIFE): fetch
       `/immich-plugins/plugins.json`, start the runtime, add a `<script>` per `ok` plugin's
       `inject.js`, each isolated (one failing script doesn't stop the rest). Also build
       `immich-plugins.user.js` (header like immich-raw's userscript; `@match` edited by the user).
-- [ ] `deploy/host/nginx.conf.template`: start from immich-video's
+- [x] `deploy/host/nginx.conf.template`: start from immich-video's
       `deploy/nginx.conf.template`. Keep exactly: Docker DNS resolver, `$immich_accept_encoding`
       map (HTML uncompressed for `sub_filter`, `/_app/` and `/api/` keep compression), WebSocket
       map, kept `X-Forwarded-Proto`, 50000M body, `proxy_request_buffering off`, 600 s
       timeouts, gzip. Inject only `<script defer src="/immich-plugins/loader.js"></script>`.
-- [ ] `deploy/host/entrypoint` (Node script, run before nginx):
+- [x] `deploy/host/entrypoint` (Node script, run before nginx). The source is
+      `packages/loader/src/host/` (type-checked, unit-tested, uses the kit's `checkManifest`), bundled
+      to one `entrypoint.mjs`; it starts nginx itself and stays PID 1:
   - parse `PLUGINS` (`name=url,…`); refuse bad names; write one `location /<name>/` per plugin
     to an include file;
   - fetch each `/<name>/plugin.json`, validate with the kit's `parseManifest`, check `services`
@@ -124,11 +126,11 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
   - repeat every 60 s (plugins started later appear without restarting the loader);
   - the location blocks don't depend on the manifest, so a plugin that is down still gets
     routed and answers once it's up.
-- [ ] `deploy/host/Dockerfile`: build stage (node:22-alpine, `npm ci && npm run build`), final
+- [x] `deploy/host/Dockerfile`: build stage (node:22-alpine, `npm ci && npm run build`), final
       stage nginx:1.29-alpine with Node for the entrypoint (or a static Node binary); healthcheck
       on `/immich-plugins/plugins.json`.
-- [ ] `deploy/compose.example.yml` and `deploy/snippets/` (nginx, Caddy with `replace-response`).
-- [ ] `e2e/`: compose with Immich 3.4 (copy from `/projects/immich-raw/e2e/docker-compose.immich.yml`
+- [x] `deploy/compose.example.yml` and `deploy/snippets/` (nginx, Caddy with `replace-response`).
+- [x] `e2e/`: compose with Immich 3.4 (copy from `/projects/immich-raw/e2e/docker-compose.immich.yml`
       and `deploy/demo/compose.yml` for the seeding), the loader, and stub plugins in
       `e2e/stubs/` (one valid with a viewer and a selection button, one whose `visible` throws,
       one with an optional service that is down). Headless Chromium (Playwright, as the sibling
@@ -137,11 +139,12 @@ Stack as in the sibling repos: npm workspaces, TypeScript 6, Vite 8, Vitest 5, S
   - the throwing button is missing, the others are there;
   - `plugins.json` statuses; a plugin started after the loader shows up within 70 s;
   - an upload of a 100 MB file and Immich's WebSocket still work through the loader.
-- [ ] Done when: e2e passes; `nginx -t` passes on the generated config.
+- [x] Done when: e2e passes; `nginx -t` passes on the generated config.
 
 ## Phase 3: move immich-raw and immich-video onto the loader
 
-Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`.
+Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by step:
+[migration.md](migration.md).
 
 - [ ] Publish kit 0.1 (ask first, decision 2).
 - [ ] immich-video: depend on the kit, delete `packages/kit`, rewrite `packages/inject/src/main.ts`

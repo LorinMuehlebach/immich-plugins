@@ -1,0 +1,2 @@
+{ "manifestVersion": 1, "apiVersion": 1, "name": "stub-good", "title": "Stub stub-good", "version": "0.0.1",
+  "inject": "inject.js", "immich": ["3.4"] }

@@ -1,0 +1,25 @@
+# End-to-end checks
+
+`npm run e2e` starts a throwaway Immich 3.4 behind the loader (built from this checkout) with
+stub plugins ([compose.yml](compose.yml)), seeds it, checks it in headless Chromium
+([run.mjs](run.mjs)) and removes it again.
+
+| Stub | What it is for |
+|---|---|
+| `stub-good` | Viewer buttons (order 10 and 30) and a selection button (order 10). |
+| `stub-throws` | One viewer and one selection button whose `visible` throws or rejects: only those go missing. |
+| `stub-service` | An optional service that is down: plugin `ok`, service shown as down. |
+| `stub-late` | Started after the loader: must show up within 70 s, without a restart. |
+| `api=http://bad:80` | A bad `PLUGINS` entry: `invalid` in plugins.json, without its address. |
+
+It also checks that Immich's pages get `loader.js` once, that a 100 MB upload and Immich's
+WebSocket work through the loader, and that the trash gets no buttons. `nginx -t` on the
+generated config runs when the image is built.
+
+- `npm run e2e -- --keep`: leave the stack running (http://127.0.0.1:8095,
+  admin@example.com / immich-plugins-e2e).
+- `npm run e2e -- --no-up`: run the checks against a stack that is already up.
+- `E2E_PORT`, `E2E_BIND`: where the loader listens (127.0.0.1:8095).
+
+Needs Docker and Playwright's Chromium (`npx playwright-core install chromium-headless-shell`).
+Results go to `e2e/out/results.json`, screenshots to `e2e/out/`.

@@ -1,0 +1,64 @@
+// The immich-plugin-loader container's entrypoint: writes nginx's config from IMMICH_URL and
+// PLUGINS, starts nginx, and rewrites /immich-plugins/plugins.json every 60 s.
+//   node entrypoint.mjs           run (PID 1 in the container)
+//   node entrypoint.mjs --check   write the config and run `nginx -t`
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { readSettings, renderPluginLocations, renderServer } from './config.ts';
+import { changes, checkAll } from './status.ts';
+import type { PluginsFile } from '@immich-plugins/kit/services';
+
+const env = process.env;
+const TEMPLATE = env.LOADER_TEMPLATE ?? '/etc/immich-plugins/nginx.conf.template';
+const SERVER_CONF = env.LOADER_SERVER_CONF ?? '/etc/nginx/conf.d/default.conf';
+const PLUGINS_CONF = env.LOADER_PLUGINS_CONF ?? '/etc/nginx/immich-plugins-locations.conf';
+const PLUGINS_JSON = env.LOADER_PLUGINS_JSON ?? '/var/lib/immich-plugins/plugins.json';
+const INTERVAL_MS = Number(env.LOADER_CHECK_INTERVAL ?? 60) * 1000;
+
+const log = (msg: string) => console.log(`[immich-plugins] ${msg}`);
+
+function writeAtomic(path: string, content: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.tmp`, content);
+  renameSync(`${path}.tmp`, path);
+}
+
+const settings = readSettings(env);
+for (const e of settings.errors) log(`PLUGINS: skipped "${e.entry}": ${e.error}`);
+writeAtomic(SERVER_CONF, renderServer(readFileSync(TEMPLATE, 'utf8'), settings));
+writeAtomic(PLUGINS_CONF, renderPluginLocations(settings.plugins));
+log(`Immich: ${settings.immichUrl}; plugins: ${settings.plugins.map((p) => `${p.name}=${p.url}`).join(', ') || 'none'}`);
+
+if (process.argv.includes('--check')) {
+  const result = spawnSync('nginx', ['-t'], { stdio: 'inherit' });
+  process.exit(result.status ?? 1);
+}
+
+// Until the first check is done the page loads no plugins rather than failing.
+let last: PluginsFile | null = null;
+writeAtomic(PLUGINS_JSON, JSON.stringify({ immichVersion: null, checkedAt: new Date().toISOString(), plugins: [] } satisfies PluginsFile));
+
+const nginx = spawn('nginx', ['-g', 'daemon off;'], { stdio: 'inherit' });
+nginx.on('exit', (code, signal) => {
+  log(`nginx stopped (${signal ?? code})`);
+  process.exit(code ?? 1);
+});
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  // SIGQUIT: nginx finishes the requests it is serving.
+  process.on(signal, () => nginx.kill('SIGQUIT'));
+}
+
+async function check(): Promise<void> {
+  try {
+    const file = await checkAll(settings);
+    writeAtomic(PLUGINS_JSON, JSON.stringify(file, null, 2));
+    if (file.immichVersion !== last?.immichVersion) log(`Immich version: ${file.immichVersion ?? 'not answering'}`);
+    for (const line of changes(last, file)) log(line);
+    last = file;
+  } catch (err) {
+    log(`check failed: ${String(err)}`);
+  }
+  setTimeout(() => void check(), INTERVAL_MS).unref();
+}
+void check();

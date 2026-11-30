@@ -1,0 +1,2 @@
+{ "manifestVersion": 1, "apiVersion": 1, "name": "stub-service", "title": "Stub stub-service", "version": "0.0.1",
+  "inject": "inject.js", "immich": ["3.4"], "services": [{ "name": "backend", "path": "backend/", "health": "backend/health", "optional": true }] }

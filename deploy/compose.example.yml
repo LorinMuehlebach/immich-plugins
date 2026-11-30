@@ -1,0 +1,34 @@
+# Add these services to the docker-compose.yml you run Immich with.
+#
+# The loader takes Immich's port (2283): remove the `ports:` lines of immich-server, and of the
+# plugins if they had their own. Each plugin is a service plus an entry in PLUGINS
+# (name=http://<service>:<port>, separated by commas). After `docker compose up -d`, reload
+# Immich in the browser; /immich-plugins/ shows whether each plugin is running.
+
+services:
+  immich-plugin-loader:
+    container_name: immich_plugin_loader
+    image: ghcr.io/lorinmuehlebach/immich-plugin-loader:latest
+    # To build it from a checkout instead:
+    # build:
+    #   context: /path/to/immich-plugins
+    #   dockerfile: deploy/host/Dockerfile
+    ports:
+      - '2283:80'
+    environment:
+      # IMMICH_URL: http://immich-server:2283   # where Immich is (this is the default)
+      PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
+    depends_on:
+      - immich-server
+    restart: always
+
+  # The plugins. They need no ports of their own: the loader reaches them on Docker's network.
+  immich-raw:
+    container_name: immich_raw
+    image: ghcr.io/lorinmuehlebach/immich-raw:latest
+    restart: always
+
+  immich-video:
+    container_name: immich_video
+    image: ghcr.io/lorinmuehlebach/immich-video:latest
+    restart: always

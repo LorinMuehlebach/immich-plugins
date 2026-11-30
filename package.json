@@ -15,13 +15,16 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
-    "check": "tsc -p tsconfig.json --noEmit && node scripts/check-kit-imports.mjs"
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.host.json --noEmit && node scripts/check-kit-imports.mjs",
+    "e2e": "node e2e/run.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "happy-dom": "21.0.4",
+    "playwright-core": "^1.65.0",
     "typescript": "6.0.3",
     "vite": "8.3.7",
     "vitest": "5.1.0"

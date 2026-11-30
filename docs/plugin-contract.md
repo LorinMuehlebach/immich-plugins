@@ -90,7 +90,7 @@ registerPlugin({
   name: 'immich-raw',
   apiVersion: 1,
   viewerButtons: [{
-    id: 'edit',                         // marker: data-immich-plugin="immich-raw:edit"
+    id: 'edit',                         // unique among all the plugin's buttons; marker: data-immich-plugin="immich-raw:edit"
     label: 'Edit RAW',                  // aria-label; also the tooltip unless `title` is set
     title: 'Edit with immich-raw',      // optional tooltip
     icon: mdiIris,                      // 24×24 SVG path
