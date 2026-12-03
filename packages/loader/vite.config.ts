@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 const USERSCRIPT_HEADER = `// ==UserScript==
 // @name         immich-plugins
 // @namespace    https://github.com/LorinMuehlebach/immich-plugins
-// @version      0.1.0
+// @version      0.2.0
 // @description  Adds the buttons of the plugins installed in the immich-plugin-loader container to Immich's pages.
 // @match        https://immich.example.com/*
 // @grant        none

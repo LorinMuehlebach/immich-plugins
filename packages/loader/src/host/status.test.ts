@@ -17,6 +17,7 @@ function network(routes: Record<string, () => Response>): Fetch {
 
 const settings: Settings = {
   immichUrl: 'http://immich:2283',
+  landing: { kind: 'immich' },
   plugins: [
     { name: 'good', url: 'http://good' },
     { name: 'down', url: 'http://down' },

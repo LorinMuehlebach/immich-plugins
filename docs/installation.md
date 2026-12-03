@@ -78,6 +78,39 @@ takes a second or two.
 themselves): remove their `ports:` lines and `IMMICH_URL` settings. They work behind the loader
 unchanged.
 
+## Your own start page
+
+By default `/` is Immich's: it goes to the timeline, or to the login. The loader can show your own
+page there instead, for example a page with links to the other services in your home network, or
+send `/` somewhere else. Set `LANDING` on the loader:
+
+- **`LANDING: page`** shows `index.html` from a directory you mount at `/landing`:
+
+  ```yaml
+    immich-plugin-loader:
+      environment:
+        LANDING: page
+      volumes:
+        - ./start:/landing:ro
+  ```
+
+  The page becomes part of Immich's installed app: the loader adds Immich's manifest and the
+  Home Screen tags to it. The app installs from it and opens on it (the manifest's start page is
+  `/`). Link Immich as `/photos` (or `/albums`, `/map` and so on). The directory's other files
+  (a second page, pictures, a stylesheet) are served at `/immich-plugins/landing/`. Relative links
+  such as `more.html` reach them: on `/` the loader adds `<base href="/immich-plugins/landing/">`
+  right after `<head>`. Write `<head>` without attributes for that, and put the tags in a
+  `</head>`. A link back to `./` lands on `/`. Links to other addresses (another service, another
+  port) open outside the app.
+- **`LANDING: /albums`**, or any path on Immich's address, or **`LANDING: https://…`**: `/`
+  redirects there (302). The app opens there too. An Immich page or a plugin page stays part of
+  the app. A page served by something else on the same address (your reverse proxy's own pages,
+  for example) doesn't, unless that page links `/manifest.json` itself. For a page of your own,
+  use `LANDING: page`.
+
+Only `/` itself changes. Immich's pages, its API and the mobile apps are unaffected. If `LANDING`
+can't be read, or `/landing/index.html` is missing, the loader logs why and `/` stays Immich's.
+
 ## Update
 
 - **A plugin:** `docker compose pull <service> && docker compose up -d <service>`. Its new

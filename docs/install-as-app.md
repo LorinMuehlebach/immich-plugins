@@ -58,6 +58,8 @@ The app keeps its own login, separate from Safari's: log in once more after open
   plugin added later appears there after the app reloads its manifest. Browsers do that on their
   own schedule, sometimes only after a reinstall.
 - **Title bar colour:** plugin pages set their own while they are open.
+- **Start page:** the app opens on `/`. With `LANDING` set on the loader that is your own page or
+  wherever `/` redirects ([Your own start page](installation.md#your-own-start-page)).
 
 ## HTTPS
 
@@ -75,6 +77,9 @@ Immich. It must keep `X-Forwarded-Proto`, WebSockets and large uploads
 
 - **No install option:** check that the address starts with `https://` and the browser shows no
   certificate warning. `/immich-plugins/` says "Secure connection (HTTPS): no" otherwise.
+  Install from an Immich page (or from your start page with `LANDING: page`). A page that
+  doesn't link Immich's manifest offers no install. That includes a start page your reverse
+  proxy serves on `/`: let the loader serve it instead.
 - **The app opens a plugin page in the browser instead:** the page is outside the app. This
   shouldn't happen with plugins under the loader (every path on Immich's address belongs to the
   app). Report it with the plugin's name.

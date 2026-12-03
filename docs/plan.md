@@ -221,6 +221,21 @@ Work in each sibling repo on a branch; follow each repo's `CLAUDE.md`. Step by s
       `feature/plugin-loader` branches).
 - [ ] Later: remove the standalone pass-through from both plugins.
 
+## After the phases: a start page on `/` (2026-12-03, asked by the user)
+
+A reverse proxy in front of Immich sent `/` to a start page of its own (`/home/`). That page has
+no manifest, and the app's `start_url` (`/`) landed there, so Android offered no install from it.
+
+- [x] `LANDING` on the loader: `page` (`index.html` from `/landing` at `/`, the directory's other
+      files at `/immich-plugins/landing/`, reached by relative links through a `<base>` on `/`;
+      the directory's own address redirects to `/`), a path or http(s) URL (`/` redirects, 302), or unset
+      (`/` is Immich's). The page gets Immich's manifest link and the Home Screen tags (not
+      `loader.js`), so it is part of Immich's app (decision 7: still no second app). A bad value
+      or a missing `index.html` is logged and `/` stays Immich's. No contract change: it is the
+      loader's own path.
+- [x] Unit tests, `nginx -t` for each mode in the image build, e2e (page and `--real` redirect).
+- [ ] Release the loader and move an existing start page into the loader (ask first).
+
 ## Proposed, not decided: knowing what a plugin runs
 
 Written 2026-11-30 after the security discussion. Nothing here is built or agreed yet; decide

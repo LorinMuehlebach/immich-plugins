@@ -2,7 +2,7 @@
 
 Handoff notes for the next session. Trim this file as the open points get done.
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-12-03)
 
 All six phases of `docs/plan.md` are built; what is left needs a decision, a device or a push.
 
@@ -37,8 +37,19 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 - **Images v0.1.0** published (tag `v0.1.0`): `immich-plugin-loader` and
   `immich-plugin-loader-https`, amd64 + arm64, public.
 
+- **Start page on `/` (2026-12-03, loader 0.2.0):** `LANDING` on the loader
+  (`page` = `index.html` from `/landing`, or a path/URL to redirect to). The page gets Immich's
+  manifest, so the app installs from it and opens on it. Docs: installation.md "Your own start
+  page". Why: a reverse proxy sent `/` to its own `/home/` page, which has no manifest, so
+  Android offered no install there (Chrome finds the manifest and no errors on Immich's
+  pages).
+
 ## Next (each needs the user)
 
+0. **Start page rollout:** committed as loader 0.2.0 (tag `v0.2.0`)
+   mount `/opt/immich-raw/home` into the loader as `/landing` with `LANDING: page`, drop the
+   `redir / /home/` and `/home/*` blocks from its Caddyfile (keep `redir /home/ /` for bookmarks),
+   pin the loader to `:0.2`. Then install on the phone from `/`.
 1. **Trusted publishing for the kit** (optional): on npmjs.com the package's Settings → Trusted
    Publisher → GitHub Actions (`LorinMuehlebach` / `immich-plugins` / `kit.yml`), then drop
    `NODE_AUTH_TOKEN` from `kit.yml` and delete the `NPM_TOKEN` secret and the npm token. Until

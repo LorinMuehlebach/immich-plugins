@@ -210,6 +210,16 @@ async function main() {
   check('manifest: everything else as Immich sends it', manifest?.m.name === 'Immich' && manifest.m.start_url === '/' && manifest.m.display === 'standalone' && manifest.m.icons?.length === 2 && !('scope' in manifest.m), manifest?.m);
   check('manifest: served as application/manifest+json', (manifest?.type ?? '').startsWith('application/manifest+json'), manifest?.type);
 
+  // --- LANDING=page: the admin's page at /, part of the app -------------------------------------
+  const landing = await fetch(`${BASE}/`, { redirect: 'manual' });
+  const landingHtml = await landing.text();
+  check('landing: / is the page from /landing', landing.status === 200 && landingHtml.includes('data-landing="index"'), landing.status);
+  check('landing: the page links Immich\'s manifest and gets the iOS tags', landingHtml.includes('<link rel="manifest" href="/manifest.json">') && landingHtml.includes('apple-mobile-web-app-capable'));
+  check('landing: no loader.js on it (not an Immich page)', !landingHtml.includes('loader.js'));
+  const more = await fetch(`${BASE}/immich-plugins/landing/more.html`);
+  const moreHtml = await more.text();
+  check('landing: the directory\'s other files under /immich-plugins/landing/, also part of the app', more.ok && moreHtml.includes('data-landing="more"') && moreHtml.includes('rel="manifest"'), more.status);
+
   // --- the browser -----------------------------------------------------------------------------
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -307,6 +317,23 @@ async function main() {
     check('status page: each plugin with its health', status.plugins['stub-good'] === 'ok' && status.plugins['stub-service'] === 'warn' && status.plugins['stub-late'] === 'error' && status.plugins.api === 'error', status.plugins);
     check('status page: secure context yes, not installed, install help shown', status.secure === 'yes' && status.installed === 'no' && ['prompt', 'steps'].includes(status.help), status);
     check('status page: no uncaught errors', statusErrors.length === 0, statusErrors);
+
+    // The landing page as the browser sees it: Immich's manifest, and Immich one click away.
+    await page.goto(`${BASE}/`);
+    const cdp = await context.newCDPSession(page);
+    const appManifest = await cdp.send('Page.getAppManifest');
+    check('landing: the browser finds Immich\'s manifest on /', appManifest.url === `${BASE}/manifest.json` && appManifest.errors.length === 0, { url: appManifest.url, errors: appManifest.errors });
+    await cdp.detach();
+    await page.click('#to-more');
+    await page.locator('[data-landing="more"]').waitFor({ timeout: 10_000 }).catch(() => {});
+    check('landing: a relative link on / opens the directory\'s file', new URL(page.url()).pathname === '/immich-plugins/landing/more.html', page.url());
+    await page.click('#back');
+    await page.locator('[data-landing="index"]').waitFor({ timeout: 10_000 }).catch(() => {});
+    check('landing: ./ from there comes back to /', new URL(page.url()).pathname === '/', page.url());
+    await page.click('#to-immich');
+    await page.waitForURL('**/photos', { timeout: 15_000 }).catch(() => {});
+    const toImmich = await page.evaluate(() => ({ path: location.pathname, loader: !!document.querySelector('script[src="/immich-plugins/loader.js"]') }));
+    check('landing: its link opens Immich, with the loader', toImmich.path === '/photos' && toImmich.loader, toImmich);
 
     // A plugin started after the loader shows up within 70 s.
     docker('up', '-d', 'stub-late');
@@ -408,6 +435,9 @@ async function httpsChecks([photo]) {
 // --- the real plugins (--real) -------------------------------------------------------------------
 async function realPlugins([photo]) {
   const RBASE = `http://127.0.0.1:${process.env.E2E_REAL_PORT ?? 8096}`;
+  // This loader has LANDING=/albums.
+  const rootRedirect = await fetch(`${RBASE}/`, { redirect: 'manual' });
+  check('real: LANDING=/albums redirects / (and only /)', rootRedirect.status === 302 && rootRedirect.headers.get('location') === '/albums' && (await fetch(`${RBASE}/photos`, { redirect: 'manual' })).status === 200, rootRedirect.status);
   // A short real video, for immich-video's button and editor.
   const mp4 = join(OUT, 'clip.mp4');
   const ff = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25:duration=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4], { stdio: 'inherit' });

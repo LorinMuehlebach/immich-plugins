@@ -57,15 +57,25 @@ services:
       IMMICH_URL: http://immich-server:2283
       # api=…: a bad entry, which must show as invalid without stopping the rest.
       PLUGINS: stub-good=http://stub-good:80,stub-throws=http://stub-throws:80,stub-service=http://stub-service:80,stub-late=http://stub-late:80,api=http://bad:80
+      # `/` is the page in e2e/stubs/landing/ (the --real loader redirects instead). It comes
+      # through a volume that stub-good fills from its image: a bind mount would need the files
+      # on Docker's host, which isn't this checkout when Docker runs outside the devcontainer.
+      LANDING: page
+    volumes:
+      - landing:/landing:ro
     depends_on:
       immich-server:
         condition: service_healthy
+      stub-good:
+        condition: service_started
     restart: unless-stopped
 
   stub-good: &stub
     build: stubs
     image: immich-plugins-stubs:e2e
     restart: unless-stopped
+    volumes:
+      - landing:/landing
   stub-throws: *stub
   stub-service: *stub
   # Started by the test after the loader, to see it picked up without a restart.
@@ -105,6 +115,7 @@ services:
     environment:
       IMMICH_URL: http://immich-server:2283
       PLUGINS: immich-raw=http://immich-raw:80,immich-video=http://immich-video:80
+      LANDING: /albums
     depends_on:
       immich-server:
         condition: service_healthy
@@ -140,3 +151,4 @@ services:
 volumes:
   library:
   postgres:
+  landing:

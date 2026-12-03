@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlugins, parseUpstream, readSettings, renderPluginLocations, renderServer } from './config.ts';
+import { parseLanding, parsePlugins, parseUpstream, readSettings, renderLanding, renderPluginLocations, renderServer } from './config.ts';
 
 describe('parseUpstream', () => {
   it('accepts plain upstreams and drops a trailing slash', () => {
@@ -39,10 +39,36 @@ describe('parsePlugins', () => {
   });
 });
 
+describe('parseLanding', () => {
+  it('leaves / to Immich when unset', () => {
+    expect(parseLanding(undefined)).toEqual({ landing: { kind: 'immich' } });
+    expect(parseLanding(' ')).toEqual({ landing: { kind: 'immich' } });
+    expect(parseLanding('immich')).toEqual({ landing: { kind: 'immich' } });
+  });
+  it('reads page and redirect targets', () => {
+    expect(parseLanding('page')).toEqual({ landing: { kind: 'page' } });
+    for (const url of ['/albums', '/immich-raw/', '/photos?x=1&y=2', 'https://home.example.com/', 'http://192.168.1.5:8080/start', 'https://example.com']) {
+      expect(parseLanding(url)).toEqual({ landing: { kind: 'redirect', url } });
+    }
+  });
+  it.each(['/', '//evil.example', '/\\evil', '/a b', '/a;return 200 x', '/$host', "/a'", '/a"', '/a{', '/a#b', 'albums', 'ftp://x', 'javascript:alert(1)', 'https://x/;'])('refuses %j and keeps Immich', (v) => {
+    const r = parseLanding(v);
+    expect(r.landing).toEqual({ kind: 'immich' });
+    expect(r.error).toBeTruthy();
+  });
+});
+
 describe('readSettings', () => {
   it('defaults IMMICH_URL and refuses a bad one', () => {
     expect(readSettings({}).immichUrl).toBe('http://immich-server:2283');
     expect(() => readSettings({ IMMICH_URL: 'immich-server:2283' })).toThrow(/IMMICH_URL/);
+  });
+  it('reads LANDING; a bad one is reported, not fatal', () => {
+    expect(readSettings({}).landing).toEqual({ kind: 'immich' });
+    expect(readSettings({ LANDING: '/albums' }).landing).toEqual({ kind: 'redirect', url: '/albums' });
+    const bad = readSettings({ LANDING: 'nope' });
+    expect(bad.landing).toEqual({ kind: 'immich' });
+    expect(bad.landingError).toMatch(/LANDING/);
   });
 });
 
@@ -59,5 +85,22 @@ describe('nginx config', () => {
     expect(conf).toContain('location = /immich-raw {\n  return 301 /immich-raw/;');
     expect(conf).toContain('set $plugin_1 http://b;');
     expect(renderPluginLocations([])).not.toContain('location');
+  });
+  it('writes nothing for / when it stays Immich\'s', () => {
+    expect(renderLanding({ kind: 'immich' }, '/landing')).not.toContain('location');
+  });
+  it('redirects only / itself', () => {
+    expect(renderLanding({ kind: 'redirect', url: '/albums' }, '/landing')).toContain('location = / {\n  return 302 /albums;\n}');
+  });
+  it('serves the page at / and its directory under /immich-plugins/landing/, as part of the app', () => {
+    const conf = renderLanding({ kind: 'page' }, '/landing');
+    expect(conf).toContain('location = / {\n  root /landing;\n  try_files /index.html =404;');
+    expect(conf).toContain('location ^~ /immich-plugins/landing/ {\n  alias /landing/;');
+    expect(conf.split('<link rel="manifest" href="/manifest.json">').length).toBe(3);
+    expect(conf).toContain('apple-mobile-web-app-capable');
+    expect(conf).not.toContain('loader.js');
+    expect(conf).toContain(`location = / {\n  root /landing;\n  try_files /index.html =404;\n  sub_filter '<head>' '<head><base href="/immich-plugins/landing/">';`);
+    expect(conf.split('<base').length).toBe(2);
+    expect(conf).toContain('location = /immich-plugins/landing/ {\n  return 302 /;');
   });
 });

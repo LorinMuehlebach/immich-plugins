@@ -2,6 +2,8 @@
 # writes the plugins' locations (from PLUGINS) to /etc/nginx/immich-plugins-locations.conf.
 #
 # - /immich-plugins/   loader.js, the userscript, plugins.json and the status page
+# - /                  Immich's, or with LANDING the admin's own page (its other files under
+#                      /immich-plugins/landing/) or a redirect: /etc/nginx/immich-plugins-landing.conf
 # - /<plugin>/         each plugin's container (all of it: app, plugin.json, inject.js, services)
 # - everything else    Immich, with <script src="/immich-plugins/loader.js"> added to its pages
 #
@@ -70,6 +72,7 @@ server {
   }
 
   include /etc/nginx/immich-plugins-locations.conf;
+  include /etc/nginx/immich-plugins-landing.conf;
 
   # Immich's web app manifest with the plugins' shortcuts added (the entrypoint writes it every
   # 60 s from Immich's own); Immich's own until the first check is done.

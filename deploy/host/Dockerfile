@@ -18,8 +18,12 @@ COPY deploy/host/proxy.conf /etc/nginx/immich-plugins-proxy.conf
 COPY --from=build /src/apps/status/dist/ /usr/share/immich-plugins/
 COPY --from=build /src/packages/loader/dist/loader.js /src/packages/loader/dist/immich-plugins.user.js /usr/share/immich-plugins/
 COPY --from=build /src/packages/loader/dist/entrypoint.mjs /opt/immich-plugins/entrypoint.mjs
-# The generated config must pass `nginx -t` (with an example plugin).
-RUN PLUGINS=example=http://example:80 node /opt/immich-plugins/entrypoint.mjs --check
+# The generated config must pass `nginx -t` (with an example plugin), with each kind of LANDING.
+RUN PLUGINS=example=http://example:80 node /opt/immich-plugins/entrypoint.mjs --check \
+ && LANDING=/albums node /opt/immich-plugins/entrypoint.mjs --check \
+ && mkdir -p /tmp/landing && echo '<html><head></head></html>' > /tmp/landing/index.html \
+ && LANDING=page LOADER_LANDING_DIR=/tmp/landing node /opt/immich-plugins/entrypoint.mjs --check \
+ && rm -r /tmp/landing && node /opt/immich-plugins/entrypoint.mjs --check
 EXPOSE 80
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["node", "/opt/immich-plugins/entrypoint.mjs"]
