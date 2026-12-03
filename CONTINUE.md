@@ -34,10 +34,10 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   `immich-frontend-plugins`; the workflow publishes with the `NPM_TOKEN` secret (a granular
   token with an expiry).
 - **CI** (`.github/workflows/`): `ci.yml` (checks; e2e with `--https`) passes on GitHub.
-- **Images v0.1.0** published (tag `v0.1.0`): `immich-plugin-loader` and
+- **Images v0.2.0** published (tag `v0.2.0`; v0.1.0 before): `immich-plugin-loader` and
   `immich-plugin-loader-https`, amd64 + arm64, public.
 
-- **Start page on `/` (2026-12-03, loader 0.2.0):** `LANDING` on the loader
+- **Start page on `/` (2026-12-03, loader 0.2.0 released, images `:0.2`):** `LANDING` on the loader
   (`page` = `index.html` from `/landing`, or a path/URL to redirect to). The page gets Immich's
   manifest, so the app installs from it and opens on it. Docs: installation.md "Your own start
   page". Why: a reverse proxy sent `/` to its own `/home/` page, which has no manifest, so
@@ -46,10 +46,6 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 
 ## Next (each needs the user)
 
-0. **Start page rollout:** committed as loader 0.2.0 (tag `v0.2.0`)
-   mount `/opt/immich-raw/home` into the loader as `/landing` with `LANDING: page`, drop the
-   `redir / /home/` and `/home/*` blocks from its Caddyfile (keep `redir /home/ /` for bookmarks),
-   pin the loader to `:0.2`. Then install on the phone from `/`.
 1. **Trusted publishing for the kit** (optional): on npmjs.com the package's Settings → Trusted
    Publisher → GitHub Actions (`LorinMuehlebach` / `immich-plugins` / `kit.yml`), then drop
    `NODE_AUTH_TOKEN` from `kit.yml` and delete the `NPM_TOKEN` secret and the npm token. Until
@@ -63,6 +59,9 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
    one is at hand).
 6. immich-raw's pages still lack `viewport-fit=cover` and safe-area insets.
 8. "Proposed, not decided: knowing what a plugin runs" in the plan: the user's to decide.
+9. **Public demo** (plan: "Proposed, not decided: a public demo where nothing is kept",
+   2026-12-03): shared non-admin login, a guard in front, hourly reset from a golden snapshot.
+   Its five open points are the user's to decide before building.
 
 ## Things to know
 
