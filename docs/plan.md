@@ -310,3 +310,160 @@ Immich call in immich-raw and immich-video moves to that API, opaque origins hav
 `localStorage`/IndexedDB, and in-page UI gets awkward. Same-origin plugins would stay as a legacy
 mode the user enables per plugin. This reverses decision 3's "plugins run in Immich's pages" and
 the contract's "same address, same session": decide separately.
+
+## Proposed, not decided: a public demo where nothing is kept
+
+Written 2026-12-03, asked by the user. Nothing is built yet; the open points at the end are the
+user's to decide. No loader, kit or contract change: everything lives in `demo/public/` and uses
+the published images.
+
+**Goal.** Anyone with the URL opens it, logs in with a published login, and tries both plugins on
+the sample media: edit a RAW and download it, cull the bursts, trim a video and download it.
+Nothing they do lasts: the instance returns to the same state on a schedule. Nobody can lock
+others out, take the account over, or use the demo to share files with the world.
+
+**Decided 2026-12-03 (user): no uploads.** Visitors can't add pictures or videos of their own, to
+keep the demo from being misused. They work only on the media the seeds put in. The seeds upload
+from inside the stack, straight to `immich-server`, not through the guard.
+
+**Let visitors change things, then throw the changes away; but no new files.** Most plugin
+features write to Immich: immich-raw stores recipes in asset metadata, stacks photos, geotags them
+and restores them from the trash, and the culler stacks and trashes. Those stay allowed, and the
+reset undoes them. Writing would otherwise have to be faked, which means imitating Immich's API.
+
+Saving a new file is an upload, so with uploads off these don't work in the demo:
+- immich-raw: **Save** of an edit. It uploads the render first and stores the recipe only after
+  that (`apps/editor/src/lib/immich/save.ts`), so the recipe isn't saved either. Also **Convert
+  to DNG**, saving an **HDR** merge and **Save upscaled**.
+- immich-video: **Save to Immich** in the export sheet.
+
+They fail with the plugins' own error, `Upload failed (HTTP 403): <message>`. Both plugins
+already show the server's message, so the guard's message reads "Saving new files is turned off
+in this demo. Use Download instead." Editing with a live preview, **Download** and export
+(immich-raw `export/destination.ts`, immich-video's download target), culling, auto-stack and
+geotag all still work. The landing page and the banner say which features don't work in the demo.
+
+Later, if wanted: plugins could hide Save to Immich when the server tells them uploads are off.
+That would be a contract change (a field in `plugins.json`, with an `apiVersion` bump), so it is
+not part of this plan.
+
+### 1. The stack (`demo/public/compose.yml`)
+
+- [ ] Same services as `demo/compose.yml`, but from pinned images (Immich `v3.4.0`, loader
+      `:0.2`, immich-raw `1.1.0` with its culler and seed image, immich-video `0.1.0`), never
+      built from checkouts. No machine learning.
+- [ ] Only the guard (3) has a port; the loader is reached through it.
+- [ ] The loader's `LANDING: page` (loader 0.2.0) serves `demo/public/landing/` on `/`: what
+      this is, the login, the next reset time, links to the three repositories. It carries
+      Immich's manifest, so installing as an app can be tried too.
+
+### 2. Accounts: visitors aren't admins
+
+- [ ] A one-shot `accounts` service before the seeds: `admin-sign-up` with a private admin
+      (password from a secret file, never published), onboarding done, then creates
+      `demo@example.com` (not admin, `shouldChangePassword: false`, a storage
+      quota equal to the seeded size: a third lock on uploads).
+- [ ] The seeds run with the demo login. Checked: immich-raw's `setUpAdmin` (`e2e/seed.mjs`)
+      only logs in when an admin exists (its onboarding calls fail harmlessly for a non-admin),
+      and immich-video's `seed.sh` ignores a failed sign-up. So the media, the albums and the
+      culler's API key all belong to the demo user, which is what the plugins need. Check this
+      once for real; it was read, not run.
+
+### 3. The guard (`demo/public/guard/`: nginx, in front of the loader)
+
+Demo-only, so it doesn't go in the loader (CLAUDE.md: keep the loader small). nginx because
+`limit_req` and `client_max_body_size` are built in.
+
+- [ ] HTTPS for the public name. Visitors need a secure context for WebGPU, OPFS and installing
+      as an app. A public host can use HTTP-01, so this needs no DNS token and doesn't touch
+      decision 6, which covers the shipped HTTPS image only. Or put it behind an existing
+      reverse proxy (see the open points).
+- [ ] **No new files, enforced three ways:**
+  - **Allowed writes are listed, everything else is refused.** `GET`/`HEAD` pass. A `POST`,
+    `PUT`, `PATCH` or `DELETE` passes only if its endpoint is on a list in the guard's config,
+    taken from what Immich's UI and the plugins actually send (recorded by the check script's
+    walkthrough, 5). An endpoint that a later Immich adds is therefore refused until someone
+    looks at it. A denylist would let it through.
+  - **The upload endpoints are refused by name**, even if one ends up on that list by mistake.
+    In Immich 3.4 (from `@immich/sdk` 3.4.0) the only endpoints that take files are
+    `POST /api/assets` (the web upload, the mobile apps' backup, the plugins' saves),
+    `POST /api/users/profile-image` and `POST /api/admin/database-backups/upload`. Also refused:
+    `PUT /api/assets/*/original`.
+  - **Request bodies are capped at 64 KB** (`client_max_body_size`). The demo's JSON calls,
+    including bulk ID lists, fit easily; a photo doesn't. This also covers an endpoint that both
+    lists miss.
+- [ ] Refused with 403 and `{"message":"Not available in this demo"}` (Immich's UI shows the
+      message), even where a write would otherwise be allowed:
+  - the account: `POST /api/auth/change-password`, `PUT /api/users/me`,
+    `/api/users/me/profile-image`, `/api/auth/pin-code`, `/api/users/me/license`;
+  - other visitors' sessions: `DELETE /api/sessions*`;
+  - sharing out of the demo: `/api/shared-links*`, `/api/partners*`, adding users to albums,
+    `/api/api-keys*`; the pages `/share/*` and `/s/*`;
+  - losing things for good: `POST /api/trash/empty`, `DELETE /api/assets` with `force: true`,
+    `DELETE /api/albums/*`. Trashing stays allowed (the culler and immich-raw use it), and the
+    next visitor can restore from the trash;
+  - admin endpoints (`/api/admin/*`, `/api/system-config*`, `/api/libraries*`, `/api/jobs*`)
+    and the admin login itself (`POST /api/auth/login` for any email but the demo one). Immich
+    already refuses the endpoints to a non-admin; the guard is a second line. The admin logs in
+    from the host only (`docker compose exec` / an SSH tunnel to the loader).
+- [ ] Limits: `limit_req` per IP on writes, on login and on the culler's endpoints.
+- [ ] A banner on Immich's pages ("Demo: everything is reset at hh:00, next in N min"): a
+      `sub_filter` that adds one small script, as the loader does for `loader.js`. The guard
+      asks the loader for HTML uncompressed.
+- [ ] While a reset runs, the loader returns 502: the guard answers that with a "Resetting, back
+      in a minute" page that reloads itself.
+
+### 4. Golden state and reset
+
+- [ ] `demo/public/snapshot.sh`, once after seeding: wait until Immich's job queues are empty
+      (`GET /api/jobs` as admin: thumbnails, metadata, video encoding, done by the culler), stop
+      `immich-server` and the culler, `CREATE DATABASE immich_golden TEMPLATE immich`, copy the
+      `library` and `culler` volumes to `golden-library` and `golden-culler`, start again.
+- [ ] `demo/public/reset.sh`, run by a systemd timer on the host. No Docker socket inside the
+      public stack. Steps: stop `immich-server` and the culler;
+      `DROP DATABASE immich WITH (FORCE); CREATE DATABASE immich TEMPLATE immich_golden`;
+      `rsync -a --delete` from each golden volume (copies back only what changed); `FLUSHALL`
+      on valkey; start. Aim for under a minute. Reset also when the disk passes a threshold.
+- [ ] Sessions live in the database, so a reset logs everyone out. The banner and the landing
+      page say so.
+- [ ] Rebuild the golden state (`down -v`, seed, snapshot) only when the images are updated.
+
+### 5. Checks (`demo/public/check.mjs`, Playwright, against a local run of the public stack)
+
+- [ ] No uploads: through the guard, `POST /api/assets` (from Immich's own upload button and
+      with curl), the profile image and a 100 KB JSON body are refused. In immich-raw, Save and in
+      immich-video, Save to Immich show the demo's message; Download works in both. Record every
+      write the walkthrough sends: that is the allowlist.
+- [ ] Log in as the demo user. Cull the bursts, auto-stack, geotag, trash a photo. Reset.
+      Then the asset count, the albums, the trash and the recipe metadata equal the
+      snapshot, and the old session is logged out.
+- [ ] Each refused endpoint answers 403. The admin can't log in through the guard. The demo
+      password can't be changed.
+- [ ] The banner and the reset page show. Both plugins' buttons are there after a reset.
+- [ ] The repo's own checks still pass (`npm test`, `npm run check`, `npm run build`); nothing
+      under `packages/` changes.
+
+### What this doesn't prevent (say so on the landing page)
+
+With one shared account, visitors see each other's changes until the next reset. Without
+uploads, those changes are edits to the sample media: stacks, trash, ratings, locations, and the
+free text in descriptions, album names and tags. Someone could put an unpleasant word in a
+description for up to an hour. If that matters, take those writes off the allowlist (none of the
+plugins' working features need them; check with the walkthrough).
+
+### Open points (the user's to decide)
+
+1. **One shared demo account or one per visitor.** Recommendation: shared, as above. With no
+   uploads, the main reason for one account per visitor is gone (visitors can't show each other
+   files). One account per visitor would need a service with admin rights facing the public, and
+   a copy of the media for each visitor.
+2. **Reset interval.** Recommendation: every hour on the hour, plus the disk threshold.
+3. **Where it runs.** Recommendation: a small VPS (4 vCPU, 8 GB, 80 GB disk). Public traffic
+   then stays away from the home network and its upload bandwidth, and from the Immich
+   instances in use. The other way: a new, isolated container at home with no access to the LAN,
+   behind an existing public reverse proxy. Also: which domain name.
+4. **The culler.** Recommendation: include it (Auto cull is a highlight), capped as now
+   (`cpus: 2`, `mem_limit: 2g`) and rate-limited. It is x86-64 only.
+5. **The videos.** The four 4K clips are about 465 MB, and the editor loads originals, which is
+   heavy on phones and on the host's bandwidth. Recommendation: one 4K clip (`bbb-4k30-h264`)
+   plus 1080p cuts of the others, and immich-video's generated clips.

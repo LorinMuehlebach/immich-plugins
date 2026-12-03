@@ -37,7 +37,8 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 - **Images v0.2.0** published (tag `v0.2.0`; v0.1.0 before): `immich-plugin-loader` and
   `immich-plugin-loader-https`, amd64 + arm64, public.
 
-- **Start page on `/` (2026-12-03, loader 0.2.0 released, images `:0.2`):** `LANDING` on the loader
+- **Start page on `/` (2026-12-03, loader 0.2.0 released, images `:0.2`; installed on
+  the user's Android phone from `/` and working):** `LANDING` on the loader
   (`page` = `index.html` from `/landing`, or a path/URL to redirect to). The page gets Immich's
   manifest, so the app installs from it and opens on it. Docs: installation.md "Your own start
   page". Why: a reverse proxy sent `/` to its own `/home/` page, which has no manifest, so
@@ -52,7 +53,7 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
    then, renew the token before it expires for the next kit release.
 2. **Releasing the kit:** bump `packages/kit/package.json`, push the tag `kit-v<version>` (ask
    first).
-4. **Devices** (needs HTTPS): Android Chrome, iOS Safari, desktop Chrome/Edge: install, plugin
+4. **Devices** (needs HTTPS): Android Chrome done 2026-12-03 (from the start page); iOS Safari, desktop Chrome/Edge: install, plugin
    page inside the app, back, shortcuts (not on iOS). Correct the install steps on the status
    page (`apps/status/src/lib/platform.ts`) if a browser's menu wording differs.
 5. **A real certificate**: run `deploy/https` once with a DuckDNS token (and a Cloudflare zone if
@@ -61,7 +62,9 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
 8. "Proposed, not decided: knowing what a plugin runs" in the plan: the user's to decide.
 9. **Public demo** (plan: "Proposed, not decided: a public demo where nothing is kept",
    2026-12-03): shared non-admin login, a guard in front, hourly reset from a golden snapshot.
-   Its five open points are the user's to decide before building.
+   Decided: no uploads (write allowlist, upload endpoints refused, 64 KB body cap), so the
+   plugins' Save to Immich doesn't work there; Download does. Its other open points are the
+   user's to decide before building.
 
 ## Things to know
 
