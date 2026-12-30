@@ -1,8 +1,7 @@
-# Plugin contract (v1, draft)
+# Plugin contract (v1)
 
 What a plugin provides so the loader can install it, and what the loader gives plugins in
-return. It grew out of `docs/plugin-contract.md` in immich-video. **This file is now the source
-of truth;** once phase 3 is done, immich-video's copy is replaced by a link here.
+return. immich-raw and immich-video follow it (manifest v1, `registerPlugin` apiVersion 1).
 
 A plugin is a **frontend plugin** for Immich: a web app served on Immich's own address under its
 own path. The browser sends Immich's session cookie with every request, so the app uses the

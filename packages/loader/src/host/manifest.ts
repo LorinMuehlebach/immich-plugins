@@ -1,6 +1,6 @@
 // Immich's web app manifest (/manifest.json) with the plugins' shortcuts added: a long press on
 // the installed app's icon (or a right click in the dock) lists them. Everything else stays as
-// Immich sends it, so it is still Immich's app, not a second one (docs/plan.md, decision 7).
+// Immich sends it, so it is still Immich's app, not a second one (docs/architecture.md, decision 7).
 import type { PluginState } from '@immich-frontend-plugins/kit/services';
 import type { Fetch } from './status.ts';
 

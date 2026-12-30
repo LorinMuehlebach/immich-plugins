@@ -14,10 +14,10 @@ holds what they share:
 - **installing Immich as an app** on phones and computers, with the plugins inside it;
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
-**Status:** the loader, the status page, installing as an app and the HTTPS container are built
-and pass the end-to-end checks against Immich 3.4 and 4.0 ([e2e/](e2e/)). The images aren't published
-yet, and immich-raw and immich-video move onto the loader in their next releases. The plan is in
-[docs/plan.md](docs/plan.md).
+**Status:** the loader, the status page, installing as an app and the HTTPS container are
+released and pass the end-to-end checks against Immich 3.4 and 4.0 ([e2e/](e2e/)). immich-raw
+and immich-video run behind the loader. How it is built is in
+[docs/architecture.md](docs/architecture.md), what is open in [docs/roadmap.md](docs/roadmap.md).
 
 ## Why a plugin loader
 
@@ -69,6 +69,7 @@ running.
 - [Install Immich as an app](docs/install-as-app.md), with the plugins inside it.
 - [Your own reverse proxy](deploy/snippets/README.md).
 - [Writing a plugin](docs/writing-a-plugin.md), and the [plugin contract](docs/plugin-contract.md).
+- [Architecture](docs/architecture.md) and [roadmap](docs/roadmap.md).
 
 ## Development
 
