@@ -28,6 +28,8 @@ generated config runs when the image is built.
   so a change to the kit can be tried before it is published. Checks: plugins.json, the
   right button per asset type, both editors open and go back, both plugins' selection buttons in
   order, Make a video, no uncaught page errors. Needs `ffmpeg` for the test video.
+- `npm run e2e -- --immich4`: the same checks against Immich 4.0.1 instead of 3.4.0
+  ([compose.immich4.yml](compose.immich4.yml)); combines with the other options.
 - `npm run e2e -- --https`: also the HTTPS image (deploy/https) in front of the loader on port
   8443 (`E2E_HTTPS_PORT`). Its real entrypoint is checked with `docker run` (messages, provider
   choice, both DNS plugins). For the HTTPS checks it runs with Caddy's own test certificate for

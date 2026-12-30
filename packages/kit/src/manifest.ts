@@ -44,7 +44,8 @@ export const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const MAJOR_MINOR = /^\d+\.\d+$/;
 
 /**
- * Names a plugin can't take: the loader's own path and Immich's top-level paths (Immich 3.4.0:
+ * Names a plugin can't take: the loader's own path and Immich's top-level paths (Immich 3.4.0, the
+ * same in 4.0.1:
  * web/src/routes, web/static, the server's /api). Names with a dot (favicon.ico, manifest.json)
  * are already refused by the name rule.
  */

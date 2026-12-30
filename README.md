@@ -15,7 +15,7 @@ holds what they share:
 - **HTTPS on a home network** (`immich-plugin-loader-https`), which installing as an app needs.
 
 **Status:** the loader, the status page, installing as an app and the HTTPS container are built
-and pass the end-to-end checks against Immich 3.4 ([e2e/](e2e/)). The images aren't published
+and pass the end-to-end checks against Immich 3.4 and 4.0 ([e2e/](e2e/)). The images aren't published
 yet, and immich-raw and immich-video move onto the loader in their next releases. The plan is in
 [docs/plan.md](docs/plan.md).
 

@@ -7,6 +7,7 @@
 //                               ../immich-raw-loader and ../immich-video-loader worktrees)
 //   npm run e2e -- --https      also the HTTPS image (deploy/https) in front of the loader, with
 //                               Caddy's test certificate for immich.test (port 8443)
+//   npm run e2e -- --immich4    the same against Immich 4 (e2e/compose.immich4.yml)
 // Needs Docker and Playwright's Chromium (npx playwright-core install chromium-headless-shell).
 // Results: e2e/out/results.json, screenshots in e2e/out/.
 import { spawnSync } from 'node:child_process';
@@ -24,8 +25,9 @@ const LOGIN = { email: 'admin@example.com', password: 'immich-plugins-e2e' };
 const args = new Set(process.argv.slice(2));
 const REAL = args.has('--real');
 const HTTPS = args.has('--https');
+const IMMICH4 = args.has('--immich4');
 // Only the profiles asked for: "real" builds from e2e/out/ctx/, which exists only with --real.
-const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), '--profile', 'late', ...(REAL ? ['--profile', 'real'] : []), ...(HTTPS ? ['--profile', 'https'] : [])];
+const COMPOSE = ['compose', '-f', join(HERE, 'compose.yml'), ...(IMMICH4 ? ['-f', join(HERE, 'compose.immich4.yml')] : []), '--profile', 'late', ...(REAL ? ['--profile', 'real'] : []), ...(HTTPS ? ['--profile', 'https'] : [])];
 const PLUGIN_DIRS = {
   'immich-raw': resolve(process.env.IMMICH_RAW_DIR ?? join(HERE, '../../immich-raw-loader')),
   'immich-video': resolve(process.env.IMMICH_VIDEO_DIR ?? join(HERE, '../../immich-video-loader')),
@@ -142,6 +144,11 @@ async function seed() {
   if (!token) throw new Error(`login failed: ${login.status} ${login.text}`);
   await api('POST', '/system-metadata/admin-onboarding', { isOnboarded: true });
   await api('PUT', '/users/me/onboarding', { isOnboarded: true });
+  // No "new version available" dialog over the pages: an older Immich (3.4 once 4.0 is out)
+  // announces the newer release, and the dialog takes the clicks meant for the buttons.
+  const config = await api('GET', '/system-config');
+  const off = await api('PUT', '/system-config', { ...config.json, newVersionCheck: { ...config.json?.newVersionCheck, enabled: false } });
+  if (off.status !== 200) throw new Error(`turning off the version check failed: ${off.status} ${off.text}`);
   const ids = [];
   for (const seedNo of [1, 2]) {
     const r = await upload(`stub-${seedNo}.png`, png(seedNo), 'image/png');
@@ -178,7 +185,7 @@ async function main() {
     return f.plugins.length ? f : null;
   }, 30_000);
   const byName = Object.fromEntries(file.plugins.map((p) => [p.name, p]));
-  check('plugins.json: Immich version', file.immichVersion === '3.4.0', file.immichVersion);
+  check('plugins.json: Immich version', file.immichVersion === (IMMICH4 ? '4.0.1' : '3.4.0'), file.immichVersion);
   check('plugins.json: stub-good ok', byName['stub-good']?.status === 'ok', byName['stub-good']);
   check('plugins.json: stub-throws ok (its buttons fail in the page, not its manifest)', byName['stub-throws']?.status === 'ok');
   const svc = byName['stub-service'];

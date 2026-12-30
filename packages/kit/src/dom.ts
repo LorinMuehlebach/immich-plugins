@@ -2,11 +2,11 @@
 // checked against, plus the round icon buttons styled like Immich's own.
 import { openPluginPage } from './pwa.ts';
 
-// Immich v3.3.6 / v3.4.0: web/src/lib/components/asset-viewer/AssetViewerNavBar.svelte
+// Immich v3.3.6 / v3.4.0 / v4.0.1: web/src/lib/components/asset-viewer/AssetViewerNavBar.svelte
 /** The asset viewer's toolbar (share, info, favourite, …). Plugin viewer buttons go first in it. */
 export const ACTIONS_SELECTOR = '[data-testid="asset-viewer-navbar-actions"]';
 
-// Immich v3.3.6 / v3.4.0: ControlAppBar.svelte (data-testid) around @immich/ui 0.91 ControlBar
+// Immich v3.3.6 / v3.4.0 / v4.0.1: ControlAppBar.svelte (data-testid) around @immich/ui 0.91 ControlBar
 // (the <nav>), filled by timeline/AssetSelectControlBar.svelte.
 /** The toolbar shown while assets are selected. */
 export const SELECTION_BAR_SELECTOR = '[data-testid="control-bar"] nav';
@@ -15,11 +15,11 @@ export const SELECTION_COUNT_SELECTOR = '.text-primary p';
 /** In the selection toolbar: the group of actions on the right (ControlBarOverflow). */
 export const SELECTION_ACTIONS_SELECTOR = '.ms-auto';
 
-// Immich v3.3.6 / v3.4.0: web/src/lib/components/assets/thumbnail/Thumbnail.svelte
+// Immich v3.3.6 / v3.4.0 / v4.0.1: web/src/lib/components/assets/thumbnail/Thumbnail.svelte
 /** A selected thumbnail on screen; `data-asset` holds its id. */
 export const SELECTED_THUMB_SELECTOR = '[data-thumbnail-focus-container][data-selected="true"][data-asset]';
 
-// Immich v3.4.0: web/src/lib/components/shared-components/navigation-bar/AccountInfoPanel.svelte
+// Immich v3.4.0 / v4.0.1: web/src/lib/components/shared-components/navigation-bar/AccountInfoPanel.svelte
 /** The account menu (opened from the avatar at the top right). */
 export const ACCOUNT_PANEL_SELECTOR = '#account-info-panel';
 /** Its "Account settings" button, a link styled like the loader's own menu entry should be. */

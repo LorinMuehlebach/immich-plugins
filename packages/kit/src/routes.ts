@@ -1,5 +1,5 @@
 // Which Immich pages show a single asset, and what context they were opened from.
-// Immich 3.3.6 / 3.4.0 (web/src/routes/(user)/…/photos/[[assetId=id]]).
+// Immich 3.3.6 / 3.4.0 / 4.0.1 (web/src/routes/(user)/…/photos/[[assetId=id]]).
 
 export const UUID_SOURCE = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const UUID = new RegExp(`^${UUID_SOURCE}$`, 'i');

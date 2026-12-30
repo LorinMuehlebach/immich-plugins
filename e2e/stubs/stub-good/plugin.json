@@ -1,2 +1,2 @@
 { "manifestVersion": 1, "apiVersion": 1, "name": "stub-good", "title": "Stub good", "version": "0.0.1",
-  "inject": "inject.js", "immich": ["3.4"], "shortcut": { "title": "Stub good", "url": "?from=shortcut" } }
+  "inject": "inject.js", "immich": ["3.4", "4.0"], "shortcut": { "title": "Stub good", "url": "?from=shortcut" } }

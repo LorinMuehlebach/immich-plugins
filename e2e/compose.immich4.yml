@@ -1,0 +1,8 @@
+# Override for `npm run e2e -- --immich4`: the same stack on Immich 4 (images as in Immich
+# v4.0.1's docker/docker-compose.yml). Its data stays separate only by being thrown away
+# afterwards, as with the 3.4 run.
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v4.0.1
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0

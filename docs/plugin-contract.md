@@ -57,7 +57,7 @@ The loader proxies all of `/<name>/` to the plugin unchanged. It forwards `Host`
 `parseManifest` in `@immich-frontend-plugins/kit/manifest` checks all of this (`checkManifest` also says
 what is wrong, for the status page); the loader uses the same functions. Paths containing `..`
 or `%2e%2e` segments, backslashes, a scheme or a leading `/` are refused. The reserved names are
-`RESERVED_NAMES` there (Immich 3.4's top-level paths).
+`RESERVED_NAMES` there (Immich's top-level paths, the same in 3.4 and 4.0).
 
 ## Rules for the injected script
 

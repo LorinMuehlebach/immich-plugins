@@ -45,6 +45,18 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   Android offered no install there (Chrome finds the manifest and no errors on Immich's
   pages).
 
+- **Immich 4.0 (2026-12-30):** the loader needs no change. `npm run e2e -- --real --immich4`
+  (new option, `e2e/compose.immich4.yml`: v4.0.1, Postgres 19 / VectorChord 1.5) passes 55/56;
+  the one failure is immich-raw's manifest listing only 3.3/3.4 (`immichUntested`, a status-page
+  warning, as designed) until immich-raw adds 4.0. 4.0's new Content-Security-Policy allows the
+  `<script src="/immich-plugins/loader.js">` we add (same origin; Immich's inline scripts keep
+  their hashes, sub_filter only touches `</head>`); its top-level routes are the same as 3.4's
+  (`RESERVED_NAMES` unchanged); its page head still lacks the iOS tags we add. Selectors noted
+  as checked on 4.0.1 in `dom.ts`. Also fixed in the e2e: `plugins/Dockerfile` fills in
+  immich-raw's newer template variables (`HEIC_DECODER`, `LIBHEIF_URL`; nginx refused to start
+  without them), the stubs list 4.0, and the seed turns off Immich's version check (Immich 3.4
+  now announces 4.0.1 in a dialog that took the clicks: the plain `npm run e2e` failed on that).
+
 ## Next (each needs the user)
 
 1. **Trusted publishing for the kit** (optional): on npmjs.com the package's Settings → Trusted
@@ -75,8 +87,8 @@ All six phases of `docs/plan.md` are built; what is left needs a decision, a dev
   `node_modules/.bin/playwright-core install chromium` once; saving takes ~3 min without a GPU.
 - immich-raw has a flaky test: `packages/decoder/src/libraw.test.ts` "stops a running
   full-resolution decode" fails now and then on its own branch too.
-- Immich versions the selectors were checked against: 3.3.6 and 3.4.0 (the account-menu ones
-  3.4.0 only); the e2e confirms 3.4.0 in a real Immich.
+- Immich versions the selectors were checked against: 3.3.6, 3.4.0 and 4.0.1 (the account-menu
+  ones 3.4.0 and 4.0.1); the e2e confirms 3.4.0 (`npm run e2e`) and 4.0.1 (`--immich4`).
 - Docker from the devcontainer talks to the host's daemon; every `docker` call asks for approval.
   Host ports in use: 8089 (immich-video local), 8090 (an immich-raw demo), 8091 (demo/); the e2e uses 8095,
   8096 (`--real`) and 8443 (`--https`).
